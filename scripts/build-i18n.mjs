@@ -82,8 +82,14 @@ export const MANUAL = {
   pwCreateExplain: 'wallet.createDesc', pwShowPhraseTitle: 'wallet.wordsTitle',
   pwPhraseWarn: 'wallet.wordsWarn', pwWroteIt: 'wallet.savedIt',
   pwCancelBtn: 'settings.cancel', pwSetPasswordTitle: 'wallet.setupTitle',
-  pwPasswordPh: 'wallet.pwPh', pwPassword2Ph: 'wallet.pw2Ph',
-  pwPasswordShort: 'wallet.pwShort', pwPasswordMismatch: 'wallet.pwMismatch',
+  /* v45: pwPasswordPh / pwPasswordShort are deliberately NOT
+     mapped to wallet.pwPh / wallet.pwShort any more — the web
+     minimum for a new password is 10 while the app table still
+     says 6, so those two keys are supplied by KEY_L10N in
+     l10n-overrides.mjs instead. pwPassword2Ph and
+     pwPasswordMismatch are unchanged and stay mapped. */
+  pwPassword2Ph: 'wallet.pw2Ph',
+  pwPasswordMismatch: 'wallet.pwMismatch',
   pwSaveBtn: 'wallet.done', pwImportExplain: 'wallet.importDesc',
   pwImportBadKey: 'wallet.badKey', pwImportBadWords: 'wallet.badWords',
   pwCreateAddrLbl: 'wallet.address', pwWalletKindPhrase: 'wallets.kindWords',
@@ -393,8 +399,8 @@ export function buildShell(lang, enHtml, jaHtml, app) {
     '  render();\n' +
     '})();\n</script>');
   /* load this language's dict before viewer.js */
-  html = html.replace('<script src="viewer.js?v=44"></script>',
-    '<script src="dict-' + lang + '.js?v=44"></script>\n<script src="viewer.js?v=44"></script>');
+  html = html.replace('<script src="viewer.js?v=45"></script>',
+    '<script src="dict-' + lang + '.js?v=45"></script>\n<script src="viewer.js?v=45"></script>');
   if (rtl) html = html.split('>←<').join('>→<');
   /* v37 (B-PR1): the profile text-back label ("← Back") leads
      with its arrow inside the text chunk, so flip that one too. */

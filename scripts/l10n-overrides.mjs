@@ -12,7 +12,13 @@
    HuntersDEX, BurnHawk) stay as-is in every language.
    v43: the three tip keys left this table — the web tip
    strings match the app's HAWK strings again, so they map
-   to the app table like the rest. */
+   to the app table like the rest.
+   v45: pwPasswordPh / pwPasswordShort joined this table —
+   the web password minimum for NEW vaults rose to 10 while
+   the app table still says 6, so the app mapping no longer
+   matches and these hand-checked 10-character wordings
+   (the old app strings with only the numeral changed)
+   supply all eighteen languages. */
 export const KEY_L10N = {
  "appBtn": {
   "zh": "获取 Android 应用",
@@ -973,6 +979,46 @@ export const KEY_L10N = {
   "ar": "كل من يرى عبارة الاسترداد الخاصة بك يمتلك هذه المحفظة. احتفظ بها مكتوبة، دون اتصال، وخاصة.",
   "hi": "जो कोई भी आपका रिकवरी वाक्यांश देखता है, वह इस वॉलेट का मालिक होता है। इसे लिखा हुआ, ऑफ़लाइन और निजी रखें।",
   "fr": "Quiconque voit votre phrase de récupération possède ce portefeuille. Gardez-la écrite, hors ligne et privée."
+ },
+ "pwPasswordPh": {
+  "zh": "密码（至少 10 个字符）",
+  "ko": "비밀번호 (10자 이상)",
+  "es": "Contraseña (10 letras o más)",
+  "tr": "Parola (10 harf veya daha fazla)",
+  "fa": "گذرواژه (۱۰ حرف یا بیشتر)",
+  "id": "Kata sandi (10 huruf atau lebih)",
+  "vi": "Mật khẩu (10 ký tự trở lên)",
+  "th": "รหัสผ่าน (10 ตัวขึ้นไป)",
+  "it": "Password (10 caratteri o più)",
+  "pt": "Senha (10 letras ou mais)",
+  "nl": "Wachtwoord (10 tekens of meer)",
+  "pl": "Hasło (10 znaków lub więcej)",
+  "uk": "Пароль (10 символів або більше)",
+  "de": "Passwort (10 Zeichen oder mehr)",
+  "ru": "Пароль (10 символов или больше)",
+  "ar": "كلمة المرور (10 أحرف أو أكثر)",
+  "hi": "पासवर्ड (10 अक्षर या अधिक)",
+  "fr": "Mot de passe (10 lettres ou plus)"
+ },
+ "pwPasswordShort": {
+  "zh": "请使用至少 10 个字符。",
+  "ko": "10자 이상으로 해 주세요.",
+  "es": "Usa al menos 10 caracteres, por favor.",
+  "tr": "Lütfen en az 10 karakter kullan.",
+  "fa": "لطفاً دست‌کم ۱۰ نویسه استفاده کن.",
+  "id": "Gunakan minimal 10 karakter.",
+  "vi": "Hãy dùng ít nhất 10 ký tự.",
+  "th": "โปรดใช้อย่างน้อย 10 ตัวอักษร",
+  "it": "Usa almeno 10 caratteri.",
+  "pt": "Use pelo menos 10 caracteres.",
+  "nl": "Gebruik minstens 10 tekens.",
+  "pl": "Użyj co najmniej 10 znaków.",
+  "uk": "Використай щонайменше 10 символів.",
+  "de": "Bitte nutze mindestens 10 Zeichen.",
+  "ru": "Используй не меньше 10 символов.",
+  "ar": "استخدم 10 أحرف على الأقل.",
+  "hi": "कृपया कम से कम 10 अक्षर उपयोग करें।",
+  "fr": "Utilisez au moins 10 caractères."
  },
  "pwImportPh": {
   "zh": "恢复短语，或私钥 (0x…)",

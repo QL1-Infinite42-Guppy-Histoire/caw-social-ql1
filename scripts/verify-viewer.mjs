@@ -413,8 +413,8 @@ console.log('— v9: linkify + relative time —');
 }
 
 console.log('— v25: version guards (v10 checks, updated values) —');
-ok(enHtml.includes('?v=44') && jaHtml.includes('?v=44'), 'shells reference ?v=44 assets');
-ok(swSrc.includes("caw-view-v44"), 'sw.js cache name is caw-view-v44');
+ok(enHtml.includes('?v=45') && jaHtml.includes('?v=45'), 'shells reference ?v=45 assets');
+ok(swSrc.includes("caw-view-v45"), 'sw.js cache name is caw-view-v45');
 ok(enHtml.includes('rel="preconnect"') && jaHtml.includes('rel="preconnect"'), 'shells preconnect to the RPC + explorer API hosts');
 ok(enHtml.includes('og:title') && jaHtml.includes('og:title'), 'shells carry OGP meta tags');
 
@@ -1350,7 +1350,7 @@ console.log('— v22: BurnHawk + HuntersDEX + the full wallet set —');
   ok((VS.match(/hydrateAttachmentsIn\(/g) || []).length >= 4, 'attachments hydrate in timeline, profile bucket and post detail');
   ok(VS.includes('const filesAtPost = compFiles') && VS.includes('mediaAttach(filesCaw, filesTx, f)'), 'composer snapshots files and uploads after the post lands');
   ok(VS.includes("MEDIA_API + '/v1/profile-media'") && VS.includes("MEDIA_API + '/v1/attach'") && VS.includes("MEDIA_API + '/v1/clear'"), 'uploads go to the signed endpoints');
-  ok(swJs.includes('caw-view-v44'), 'sw cache is caw-view-v44');
+  ok(swJs.includes('caw-view-v45'), 'sw cache is caw-view-v45');
 }
 
 /* ---- v28: plain send out of the posting wallet ----
@@ -2747,8 +2747,8 @@ console.log('— v34: multi-wallet registry, Settings, onboarding + chrome parit
      'v34 D18: phrase failures map to the specific import errors');
   ok(VS.includes('id="pwCreateAddr"') && VS.includes('deriveFromPhrase(pwDraft.secret)'),
      'v34 D18: the create flow derives + shows the address on the phrase screen, before the password step');
-  ok(VS.includes('p1.length < 6') && !VS.includes('p1.length < 8'),
-     'v34 D18: the password minimum is the app’s 6 (existing longer passwords unaffected)');
+  ok(VS.includes('p1.length < VAULT_PASSWORD_MIN') && V.VAULT_PASSWORD_MIN === 10,
+     'v34 D18 pin updated at v45: the set-password minimum is VAULT_PASSWORD_MIN (10 since v45; was the app’s 6 through v44)');
   for (const k of ['pwImportBadKey', 'pwImportBadWords', 'pwImportUnknownWord', 'pwImportBadChecksum', 'pwCreateAddrLbl']) {
     ok((VS.match(new RegExp(k + ':', 'g')) || []).length === 2, 'v34 D18: ' + k + ' exists in both languages');
   }
@@ -3083,8 +3083,8 @@ console.log('— v36: twenty languages + RTL (M14) —');
     const rtl = B.RTL_LANGS.includes(code);
     ok(html.includes('<html lang="' + code + '" dir="' + (rtl ? 'rtl' : 'ltr') + '">'),
       'v36 M14: ' + code + '.html declares lang=' + code + ' dir=' + (rtl ? 'rtl' : 'ltr'));
-    ok(html.includes('viewer.js?v=44') && html.includes('style.css?v=44') && html.includes('__cawViewerBooted'),
-      'v36 M14: ' + code + '.html loads the v44 assets + watchdog');
+    ok(html.includes('viewer.js?v=45') && html.includes('style.css?v=45') && html.includes('__cawViewerBooted'),
+      'v36 M14: ' + code + '.html loads the v45 assets + watchdog');
     ok([...html.matchAll(/data-nav="([^"]+)"/g)].map(m => m[1]).join(',') === enNavSeq,
       'v36 M14: ' + code + '.html nav rows match the en shell, row for row');
     ok((html.match(/class="lang-slot"/g) || []).length === 2,
@@ -3094,8 +3094,8 @@ console.log('— v36: twenty languages + RTL (M14) —');
     if (rtl) ok(html.includes('>→<') && !html.includes('>←<'), 'v36 M14: ' + code + '.html back arrows point forward (RTL)');
     else ok(html.includes('>←<'), 'v36 M14: ' + code + '.html back arrows point back');
     if (code !== 'en' && code !== 'ja') {
-      const at = html.indexOf('dict-' + code + '.js?v=44');
-      ok(at >= 0 && at < html.indexOf('viewer.js?v=44'),
+      const at = html.indexOf('dict-' + code + '.js?v=45');
+      ok(at >= 0 && at < html.indexOf('viewer.js?v=45'),
         'v36 M14: ' + code + '.html loads its dict before viewer.js');
       ok(!html.includes('var ja ='), 'v36 M14: ' + code + '.html theme script has its labels baked in');
     }
@@ -3152,7 +3152,7 @@ console.log('— v36: twenty languages + RTL (M14) —');
      viewerSrc.includes("return h + 'h'") && viewerSrc.includes("return d + 'd'") &&
      !viewerSrc.includes('m + T.relMin'),
     'v37: relTime uses the app\u2019s compact literals, not the localised suffixes');
-  ok((viewerSrc.match(/CAW Social — web v44/g) || []).length === 2, 'v44: the version label reads web v44 in both embedded languages');
+  ok((viewerSrc.match(/CAW Social — web v45/g) || []).length === 2, 'v45: the version label reads web v45 in both embedded languages');
 
   /* stub-DOM boots: es and ar render from their dicts */
   const headSrc = viewerSrc.slice(0, viewerSrc.indexOf('/* ---------- minimal ABI helpers'));
@@ -3813,8 +3813,8 @@ console.log('— v42: full translation coverage (l10n overrides) —');
   ok(Object.entries(O42.KEY_L10N).every(([k, byLang]) =>
     Object.values(byLang).every(v => tok42(v) === tok42(web42.en[k]))),
     'v42: every KEY_L10N string carries exactly the English placeholders');
-  ok(Object.keys(O42.KEY_L10N).length === 191 && Object.keys(O42.CHUNK_L10N).length === 67,
-    'v42+v43+v44: the override tables cover the fallback set (191 keys — 169 through v43 + the 22 v44 sanction keys — and 67 chunks)');
+  ok(Object.keys(O42.KEY_L10N).length === 193 && Object.keys(O42.CHUNK_L10N).length === 67,
+    'v42+v43+v44+v45: the override tables cover the fallback set (193 keys — 191 through v44 + the 2 v45 password-minimum keys — and 67 chunks)');
   /* spot checks: strings a user sees immediately, per language */
   const de42 = B42.buildDict('de', web42, app42, map42).dict;
   const fa42 = B42.buildDict('fa', web42, app42, map42).dict;
@@ -3956,6 +3956,128 @@ console.log('— v44: user sanctions (freeze / ban) —');
   ok(w44.__CAW_T.modFrozenNotice === 'Dieses Konto ist eingefroren.' &&
      w44.__CAW_T.modSanctionsLbl === 'Sanktionen' && w44.__CAW_T.modUntilLbl === 'Bis {when}',
     'v44: dict-de carries the sanction translations (overrides, placeholders intact)');
+}
+
+/* ---------- v45: esc() attribute escaping, vault password
+   minimum 10 (new vaults only), stored PBKDF2 iterations,
+   profile-media negative-cache TTL ----------
+   1. esc() output lands inside double-quoted attributes
+      (src="…", href="…") carrying media-server URLs, so both
+      quote characters must be escaped on top of the div
+      round-trip's < > & handling. Post body text keeps its
+      own escapeHtml() path, pinned separately above.
+   2. The set-password step (new vault / import) requires
+      >= VAULT_PASSWORD_MIN (10); the unlock path carries no
+      length gate at all, and a vault encrypted under the old
+      6-character minimum still decrypts — no migration.
+   3. vaultDecrypt honours the `iters` count stored with the
+      vault; a blob stretched with a non-default count (built
+      here independently with Node's WebCrypto) must open,
+      and the same blob mislabelled with the default count
+      must fail the GCM check.
+   4. mediaFor caches only successful, non-empty results:
+      a failure becomes a short negative entry
+      (MEDIA_FAIL_TTL_MS) — repeats inside the TTL cost no
+      request, after it the fetch is retried, and a success
+      then pins as before. */
+console.log('— v45: esc quotes / password min 10 / stored iters / media negative TTL —');
+{
+  /* 1: esc() run for real, against a stub element whose
+     innerHTML mirrors the browser's < > & escaping of
+     textContent (quotes are NOT escaped by a browser —
+     that is exactly the gap this fix closes in esc itself) */
+  const escDoc = { createElement: () => {
+    const el = { _t: '',
+      set textContent(v) { this._t = String(v); },
+      get innerHTML() { return this._t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); } };
+    return el;
+  } };
+  const esc45 = new Function('document',
+    viewerSrc.match(/const esc = s => \{[^\n]*\n/)[0] + '\nreturn esc;')(escDoc);
+  ok(esc45('a"b\'c<d>&') === 'a&quot;b&#39;c&lt;d&gt;&amp;',
+    'v45: esc() escapes double + single quotes on top of < > & (attribute context)');
+  ok(esc45('https://x.test/a.png" onerror="alert(1)') === 'https://x.test/a.png&quot; onerror=&quot;alert(1)',
+    'v45: a media URL carrying a quote cannot break out of src="…"');
+  ok(esc45('plain text 123') === 'plain text 123' && esc45(null) === '' && esc45(42) === '42',
+    'v45: esc() output for quote-free input is unchanged');
+  ok(V.escapeHtml('<b>"q"</b>') === '&lt;b&gt;&quot;q&quot;&lt;/b&gt;',
+    'v45: escapeHtml (post body text) is untouched — it keeps its own full < > & + quote escaping');
+
+  /* 2: the minimum gates ONLY the set-password step */
+  ok(V.VAULT_PASSWORD_MIN === 10, 'v45: VAULT_PASSWORD_MIN is 10');
+  const pwSetBody = viewerSrc.slice(viewerSrc.indexOf('function renderPwPassword'), viewerSrc.indexOf('function renderPwLocked'));
+  ok(pwSetBody.includes('p1.length < VAULT_PASSWORD_MIN') && !pwSetBody.includes('p1.length < 6'),
+    'v45: the set-password step (new vault / import) rejects passwords under the minimum');
+  const pwLockBody = viewerSrc.slice(viewerSrc.indexOf('function renderPwLocked'), viewerSrc.indexOf('function renderPwUnlocked'));
+  ok(!/\.length\s*</.test(pwLockBody),
+    'v45: the unlock path has no password-length gate (legacy vaults keep opening)');
+  const legacy45 = await V.vaultEncrypt('abc123', { kind: 'key', secret: 'legacy-secret' });
+  ok((await V.vaultDecrypt('abc123', legacy45)).secret === 'legacy-secret',
+    'v45: a vault made with a legacy 6-character password still unlocks with it');
+  const B45 = await import('./build-i18n.mjs');
+  const web45 = B45.loadWebDicts(viewerSrc);
+  ok(web45.en.pwPasswordPh.includes('10') && web45.ja.pwPasswordPh.includes('10') &&
+     web45.en.pwPasswordShort.includes('10') && web45.ja.pwPasswordShort.includes('10'),
+    'v45: the EN + JA password copy states the 10-character minimum');
+  const w45de = {}; new Function('window', read('../docs/dict-de.js'))(w45de);
+  const w45fa = {}; new Function('window', read('../docs/dict-fa.js'))(w45fa);
+  ok(w45de.__CAW_T.pwPasswordPh.includes('10') && w45de.__CAW_T.pwPasswordShort.includes('10') &&
+     w45fa.__CAW_T.pwPasswordPh.includes('۱۰'),
+    'v45: the translated dicts carry the 10-character minimum (de + fa spot checks; zero-fallback coverage is pinned in the v42 block)');
+
+  /* 3: stored iteration count honoured */
+  ok(legacy45.iters === V.VAULT_ITERATIONS,
+    'v45: vaultEncrypt still stamps the current iteration constant');
+  const subtle45 = globalThis.crypto.subtle;
+  const b64_45 = bytes => Buffer.from(bytes).toString('base64');
+  const makeBlob45 = async (pw, iters) => {
+    const salt = globalThis.crypto.getRandomValues(new Uint8Array(16));
+    const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
+    const base = await subtle45.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+    const bits = await subtle45.deriveBits({ name: 'PBKDF2', salt, iterations: iters, hash: 'SHA-256' }, base, 256);
+    const key = await subtle45.importKey('raw', bits, { name: 'AES-GCM' }, false, ['encrypt']);
+    const ct = await subtle45.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify({ kind: 'key', secret: 'iters-secret' })));
+    return { v: 1, iters, salt: b64_45(salt), iv: b64_45(iv), ct: b64_45(new Uint8Array(ct)) };
+  };
+  const blob45 = await makeBlob45('iters pw', 50000);
+  ok((await V.vaultDecrypt('iters pw', blob45)).secret === 'iters-secret',
+    'v45: vaultDecrypt opens a vault stretched with a non-default stored iteration count (50,000)');
+  let mislabel45 = false;
+  try { await V.vaultDecrypt('iters pw', { ...blob45, iters: V.VAULT_ITERATIONS }); } catch (e) { mislabel45 = true; }
+  ok(mislabel45, 'v45: the same blob mislabelled with the default count fails (the stored count really drives the KDF)');
+  const noIters45 = { ...legacy45 }; delete noIters45.iters;
+  ok((await V.vaultDecrypt('abc123', noIters45)).secret === 'legacy-secret',
+    'v45: a blob without an iters field falls back to the constant and still opens');
+
+  /* 4: profile-media negative cache, fetch stubbed + counted */
+  const realFetch45 = globalThis.fetch;
+  let fetchCount45 = 0, fetchMode45 = 'fail';
+  globalThis.fetch = async () => {
+    fetchCount45++;
+    if (fetchMode45 === 'fail') return { ok: false, status: 500, json: async () => ({}) };
+    return { ok: true, status: 200, json: async () => ({ icon: 'https://x.test/icon.png' }) };
+  };
+  try {
+    V.mediaForget('990045');
+    ok((await V.mediaFor('990045')) === null && fetchCount45 === 1,
+      'v45: a failed profile-media fetch resolves null');
+    ok((await V.mediaFor('990045')) === null && fetchCount45 === 1,
+      'v45: inside the negative TTL the failure is served from cache — no second request, but not pinned for the session');
+    V.mediaFailAt.set('990045', Date.now() - V.MEDIA_FAIL_TTL_MS - 1);
+    fetchMode45 = 'ok';
+    const got45 = await V.mediaFor('990045');
+    ok(!!got45 && got45.icon === 'https://x.test/icon.png' && fetchCount45 === 2,
+      'v45: after the TTL the fetch is retried and the recovered media shows');
+    ok((await V.mediaFor('990045')) === got45 && fetchCount45 === 2,
+      'v45: a successful result pins in the cache as before');
+    V.mediaForget('990045');
+    await V.mediaFor('990045');
+    ok(fetchCount45 === 3, 'v45: mediaForget (upload / clear / admin ops) clears both cache layers at once');
+  } finally { globalThis.fetch = realFetch45; }
+
+  /* standing rule, re-pinned: posting-wallet-only flows */
+  ok((viewerSrc.match(/eth_sendTransaction/g) || []).length === 0,
+    'v45: still zero eth_sendTransaction occurrences (no injected-wallet code reintroduced)');
 }
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

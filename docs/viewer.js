@@ -172,8 +172,8 @@ const T_EMBEDDED = {
     pwWroteIt: 'I wrote it down and will keep it offline',
     pwContinueBtn: 'Continue', pwBackBtn: 'Back', pwCancelBtn: 'Cancel',
     pwSetPasswordTitle: 'Set a password for this browser',
-    pwPasswordPh: 'Password (6 or more characters)', pwPassword2Ph: 'Type the same password again',
-    pwPasswordShort: 'Please use a password of 6 or more characters.',
+    pwPasswordPh: 'Password (10 or more characters)', pwPassword2Ph: 'Type the same password again',
+    pwPasswordShort: 'Please use a password of 10 or more characters.',
     pwPasswordMismatch: 'The two passwords do not match.',
     pwSaveBtn: 'Save this wallet',
     pwImportExplain: 'Type a recovery phrase (12 or 24 words) or a private key. It will be encrypted with a password you set next, and stored only in this browser.',
@@ -204,7 +204,7 @@ const T_EMBEDDED = {
     setAboutTitle: 'About',
     setAboutBody: 'CAW is a social app on QL1, a chain that runs without a central operator. Posts and follows are written to the public record — nobody can quietly rewrite them. Names are NFTs: yours stays yours.',
     setViewsNote: 'View counts are not public. Nobody — not the app, not this page — can see how many people looked at a post. Only on-chain actions (posts, likes, follows) are public.',
-    setVersionLbl: 'CAW Social — web v44',
+    setVersionLbl: 'CAW Social — web v45',
     setDangerTitle: 'Danger zone',
     setNoWallet: 'No posting wallet in this browser yet.',
     setSetupBtn: 'Set up the posting wallet',
@@ -583,8 +583,8 @@ const T_EMBEDDED = {
     pwWroteIt: '紙に書き留めました。オフラインで保管します',
     pwContinueBtn: '進む', pwBackBtn: '戻る', pwCancelBtn: 'やめる',
     pwSetPasswordTitle: 'このブラウザ用のパスワードを決めてください',
-    pwPasswordPh: 'パスワード（6文字以上）', pwPassword2Ph: '同じパスワードをもう一度',
-    pwPasswordShort: '6文字以上にしてください。',
+    pwPasswordPh: 'パスワード（10文字以上）', pwPassword2Ph: '同じパスワードをもう一度',
+    pwPasswordShort: '10文字以上にしてください。',
     pwPasswordMismatch: '2つのパスワードが一致しません。',
     pwSaveBtn: 'このウォレットを保存する',
     pwImportExplain: '復元フレーズ（12語または24語）か、秘密鍵を入力してください。次に決めるパスワードで暗号化して、このブラウザの中にだけ保存します。',
@@ -614,7 +614,7 @@ const T_EMBEDDED = {
     setAboutTitle: 'このアプリについて',
     setAboutBody: 'CAW は QL1 上のソーシャルアプリです。QL1 は中央の運営者なしに動くチェーンで、投稿やフォローは公開記録に書かれ、誰もこっそり書き換えられません。名前は NFT で、あなたの名前はあなたのものです。',
     setViewsNote: '閲覧数は公開されません。アプリにもこのページにも、投稿が何回見られたかを知る方法はありません。公開されるのはオンチェーンの操作（投稿・いいね・フォロー）だけです。',
-    setVersionLbl: 'CAW Social — web v44',
+    setVersionLbl: 'CAW Social — web v45',
     setDangerTitle: '危険ゾーン',
     setNoWallet: 'このブラウザには、まだ投稿用ウォレットがありません。',
     setSetupBtn: '投稿用ウォレットを作る',
@@ -3238,6 +3238,12 @@ function privateKeyToAddress(keyHex) {
    transmits it. */
 const VAULT_STORE_KEY = 'caw-vault-v1';
 const VAULT_ITERATIONS = 210000;
+/* v45: the minimum for a NEW password (a fresh vault, or the
+   set-password step of an import) is 10 characters. Unlocking
+   an existing vault is NOT gated on it — vaults created under
+   the old 6-character minimum keep opening with the password
+   they were made with; there is no forced migration. */
+const VAULT_PASSWORD_MIN = 10;
 const b64enc = bytes => {
   let bin = '';
   for (let i = 0; i < bytes.length; i += 4096) bin += String.fromCharCode(...bytes.slice(i, i + 4096));
@@ -3259,7 +3265,14 @@ async function vaultEncrypt(password, secretObj) {
 }
 async function vaultDecrypt(password, stored) {
   const salt = b64dec(stored.salt), iv = b64dec(stored.iv), ct = b64dec(stored.ct);
-  const keyBits = await pbkdf2Bytes(utf8ToBytes(String(password)), salt, VAULT_ITERATIONS, 'SHA-256', 256);
+  /* v45: honour the iteration count stored WITH the vault
+     (vaultEncrypt writes it as `iters`) instead of assuming
+     today's constant — a future vault stretched with a
+     different count must still open. Blobs without a usable
+     count fall back to the constant, which is what every
+     vault written so far used, so nothing changes for them. */
+  const iters = (stored && Number.isInteger(stored.iters) && stored.iters > 0) ? stored.iters : VAULT_ITERATIONS;
+  const keyBits = await pbkdf2Bytes(utf8ToBytes(String(password)), salt, iters, 'SHA-256', 256);
   const key = await subtleCrypto().importKey('raw', keyBits, { name: 'AES-GCM' }, false, ['decrypt']);
   const pt = await subtleCrypto().decrypt({ name: 'AES-GCM', iv }, key, ct); // throws on a wrong password
   return JSON.parse(new TextDecoder().decode(pt));
@@ -3861,13 +3874,35 @@ function randomCawId() {
 const MEDIA_API = 'https://vps-2026-11-12-16-49-27.tail303bfa.ts.net:10000';
 const MEDIA_EMPTY_SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
 const mediaCache = new Map();
+/* v45: a failed / empty profile-media fetch used to stay
+   pinned in mediaCache for the whole session — one transient
+   media-server hiccup hid a profile's icon, header and audio
+   until reload. Mirror the attachment rule (cache only
+   successful, non-empty results): a null result is dropped
+   from the cache at once and remembered only as a short
+   negative entry (MEDIA_FAIL_TTL_MS), so a retry inside the
+   TTL costs no request but the failure can never stick. */
+const mediaFailAt = new Map(); // key -> ms timestamp of the last failed/empty fetch
+const MEDIA_FAIL_TTL_MS = 30000;
+function mediaForget(key) {
+  const k = String(key);
+  mediaCache.delete(k);
+  mediaFailAt.delete(k);
+}
 function mediaFor(idIn) {
   const key = String(idIn);
   if (!mediaCache.has(key)) {
+    const failedAt = mediaFailAt.get(key);
+    if (failedAt != null && Date.now() - failedAt < MEDIA_FAIL_TTL_MS) return Promise.resolve(null);
     const p = fetchTimeout(MEDIA_API + '/v1/profile/' + key, null, 15000)
       .then(r => (r.ok ? r.json() : null))
       .then(j => (j && (j.icon || j.header || j.audio)) ? j : null)
-      .catch(() => null);
+      .catch(() => null)
+      .then(j => {
+        if (j) mediaFailAt.delete(key);
+        else { mediaCache.delete(key); mediaFailAt.set(key, Date.now()); }
+        return j;
+      });
     mediaCache.set(key, p);
   }
   return mediaCache.get(key);
@@ -4013,7 +4048,12 @@ function modHiddenEntryOp(m, verb) {
 if (typeof document !== 'undefined' && typeof window !== 'undefined') {
 
 const $ = id => document.getElementById(id);
-const esc = s => { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; };
+/* v45: esc() also escapes both quote characters. The div
+   round-trip only neutralises < > &, but esc() output is also
+   interpolated into double-quoted HTML attributes (src="…",
+   href="…") carrying media-server-derived URLs — a quote in
+   such a value would otherwise break out of the attribute. */
+const esc = s => { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;'); };
 const svgIc = (paths, size) => '<svg class="ic" width="' + (size || 18) + '" height="' + (size || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
 const IC_HEART = svgIc('<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>');
 const IC_REPEAT = svgIc('<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>');
@@ -4127,7 +4167,7 @@ async function mediaSetProfile(kind, file) {
   fd.append('ts', String(ts)); fd.append('sig', sig); fd.append('file', file);
   const res = await fetchTimeout(MEDIA_API + '/v1/profile-media', { method: 'POST', body: fd }, 30000);
   if (!res.ok) throw await mediaUploadError(res);
-  mediaCache.delete(String(acting.id));
+  mediaForget(String(acting.id));
   return res.json();
 }
 async function mediaClearProfile(kind) {
@@ -4140,7 +4180,7 @@ async function mediaClearProfile(kind) {
     body: JSON.stringify({ nameId: String(acting.id), kind, ts, sig }),
   }, 15000);
   if (!res.ok) throw await mediaUploadError(res);
-  mediaCache.delete(String(acting.id));
+  mediaForget(String(acting.id));
   return res.json();
 }
 async function mediaAttach(cawId, txHash, file) {
@@ -4502,7 +4542,7 @@ function modConfirmHiddenEntry(m, verb) {
         modHiddenMedia.delete('att:' + m.cawId + ':' + m.hash);
       } else {
         modHiddenMedia.delete('prof:' + m.nameId + ':' + m.kind);
-        mediaCache.delete(String(m.nameId));
+        mediaForget(String(m.nameId));
         if (verb === 'unhide') applyProfileMedia(m.nameId).catch(() => {});
       }
       modLoadHiddenMedia();
@@ -4654,12 +4694,12 @@ function modConfirmMedia(o) {
       catch (e) {
         /* 409: the bytes moved since this page loaded — show
            the current state instead of the stale one. */
-        if (e.adminStatus === 409) { mediaCache.delete(String(o.nameId)); applyProfileMedia(o.nameId).catch(() => {}); }
+        if (e.adminStatus === 409) { mediaForget(String(o.nameId)); applyProfileMedia(o.nameId).catch(() => {}); }
         throw e;
       }
     },
     afterSuccess: async () => {
-      mediaCache.delete(String(o.nameId));
+      mediaForget(String(o.nameId));
       if (o.verb === 'hide') modHiddenMedia.set(key, { hash: o.hash, url: o.url });
       else modHiddenMedia.delete(key);
       applyProfileMedia(o.nameId).catch(() => {});
@@ -6488,7 +6528,7 @@ function renderPwPassword(area, mode) {
   $('pwSaveBtn').onclick = async () => {
     const p1 = $('pwPass1').value, p2 = $('pwPass2').value;
     const err = $('pwPassErr');
-    if (p1.length < 6) { err.innerHTML = '<span class="err">' + esc(T.pwPasswordShort) + '</span>'; return; }
+    if (p1.length < VAULT_PASSWORD_MIN) { err.innerHTML = '<span class="err">' + esc(T.pwPasswordShort) + '</span>'; return; }
     if (p1 !== p2) { err.innerHTML = '<span class="err">' + esc(T.pwPasswordMismatch) + '</span>'; return; }
     const btn = $('pwSaveBtn'); btn.disabled = true;
     try {
@@ -10656,11 +10696,12 @@ if (typeof module !== 'undefined' && module.exports) {
     walletsAdd, walletsRemove, walletsSetActive, walletsEntryFor,
     walletsTargetAddress, vaultForAddress, pwAdoptLegacyWallet,
     pwTarget, pwSetUnlockTarget, fmtExactAmt,
-    VAULT_STORE_KEY, VAULT_ITERATIONS, BIP39_WORDS,
+    VAULT_STORE_KEY, VAULT_ITERATIONS, VAULT_PASSWORD_MIN, BIP39_WORDS,
     signLegacyTx, rlpEncode, sendLocalTx,
     buildDepositCalldata, buildWithdrawCalldata, buildApproveToCalldata,
     parseAmount, hexToB64Url, postRefMarker, appendPostRef, textBytes,
     randomCawId, submitLocalAction, buildMediaMessage, MEDIA_API,
+    mediaFor, mediaForget, mediaFailAt, MEDIA_FAIL_TTL_MS,
     buildAdminMessage, adminOpErrorKey, modHashFromMediaUrl, modItemVisible, modFilterItems,
     modHiddenMediaModel, modHiddenEntryOp,
     modSanctionOf, modNameSanctioned, modSetSanctions, modSanctionedIds, modSanctionById, mediaUploadError,
