@@ -413,8 +413,8 @@ console.log('— v9: linkify + relative time —');
 }
 
 console.log('— v25: version guards (v10 checks, updated values) —');
-ok(enHtml.includes('?v=46') && jaHtml.includes('?v=46'), 'shells reference ?v=46 assets');
-ok(swSrc.includes("caw-view-v46"), 'sw.js cache name is caw-view-v46');
+ok(enHtml.includes('?v=47') && jaHtml.includes('?v=47'), 'shells reference ?v=47 assets');
+ok(swSrc.includes("caw-view-v47"), 'sw.js cache name is caw-view-v47');
 ok(enHtml.includes('rel="preconnect"') && jaHtml.includes('rel="preconnect"'), 'shells preconnect to the RPC + explorer API hosts');
 ok(enHtml.includes('og:title') && jaHtml.includes('og:title'), 'shells carry OGP meta tags');
 
@@ -1350,7 +1350,7 @@ console.log('— v22: BurnHawk + HuntersDEX + the full wallet set —');
   ok((VS.match(/hydrateAttachmentsIn\(/g) || []).length >= 4, 'attachments hydrate in timeline, profile bucket and post detail');
   ok(VS.includes('const filesAtPost = compFiles') && VS.includes('mediaAttach(filesCaw, filesTx, f)'), 'composer snapshots files and uploads after the post lands');
   ok(VS.includes("MEDIA_API + '/v1/profile-media'") && VS.includes("MEDIA_API + '/v1/attach'") && VS.includes("MEDIA_API + '/v1/clear'"), 'uploads go to the signed endpoints');
-  ok(swJs.includes('caw-view-v46'), 'sw cache is caw-view-v46');
+  ok(swJs.includes('caw-view-v47'), 'sw cache is caw-view-v47');
 }
 
 /* ---- v28: plain send out of the posting wallet ----
@@ -3083,8 +3083,8 @@ console.log('— v36: twenty languages + RTL (M14) —');
     const rtl = B.RTL_LANGS.includes(code);
     ok(html.includes('<html lang="' + code + '" dir="' + (rtl ? 'rtl' : 'ltr') + '">'),
       'v36 M14: ' + code + '.html declares lang=' + code + ' dir=' + (rtl ? 'rtl' : 'ltr'));
-    ok(html.includes('viewer.js?v=46') && html.includes('style.css?v=46') && html.includes('__cawViewerBooted'),
-      'v36 M14: ' + code + '.html loads the v46 assets + watchdog');
+    ok(html.includes('viewer.js?v=47') && html.includes('style.css?v=47') && html.includes('__cawViewerBooted'),
+      'v36 M14: ' + code + '.html loads the v47 assets + watchdog');
     ok([...html.matchAll(/data-nav="([^"]+)"/g)].map(m => m[1]).join(',') === enNavSeq,
       'v36 M14: ' + code + '.html nav rows match the en shell, row for row');
     ok((html.match(/class="lang-slot"/g) || []).length === 2,
@@ -3094,8 +3094,8 @@ console.log('— v36: twenty languages + RTL (M14) —');
     if (rtl) ok(html.includes('>→<') && !html.includes('>←<'), 'v36 M14: ' + code + '.html back arrows point forward (RTL)');
     else ok(html.includes('>←<'), 'v36 M14: ' + code + '.html back arrows point back');
     if (code !== 'en' && code !== 'ja') {
-      const at = html.indexOf('dict-' + code + '.js?v=46');
-      ok(at >= 0 && at < html.indexOf('viewer.js?v=46'),
+      const at = html.indexOf('dict-' + code + '.js?v=47');
+      ok(at >= 0 && at < html.indexOf('viewer.js?v=47'),
         'v36 M14: ' + code + '.html loads its dict before viewer.js');
       ok(!html.includes('var ja ='), 'v36 M14: ' + code + '.html theme script has its labels baked in');
     }
@@ -3152,7 +3152,7 @@ console.log('— v36: twenty languages + RTL (M14) —');
      viewerSrc.includes("return h + 'h'") && viewerSrc.includes("return d + 'd'") &&
      !viewerSrc.includes('m + T.relMin'),
     'v37: relTime uses the app\u2019s compact literals, not the localised suffixes');
-  ok((viewerSrc.match(/CAW Social — web v46/g) || []).length === 2, 'v45: the version label reads web v46 in both embedded languages');
+  ok((viewerSrc.match(/CAW Social — web v47/g) || []).length === 2, 'v45: the version label reads web v47 in both embedded languages');
 
   /* stub-DOM boots: es and ar render from their dicts */
   const headSrc = viewerSrc.slice(0, viewerSrc.indexOf('/* ---------- minimal ABI helpers'));
@@ -4078,6 +4078,35 @@ console.log('— v45: esc quotes / password min 10 / stored iters / media negati
   /* standing rule, re-pinned: posting-wallet-only flows */
   ok((viewerSrc.match(/eth_sendTransaction/g) || []).length === 0,
     'v45: still zero eth_sendTransaction occurrences (no injected-wallet code reintroduced)');
+}
+
+console.log('— v47: generated shells keep the en shell\u2019s element ids —');
+{
+  /* Regression for the v47 audit finding: buildShell matched a
+     label chunk at its FIRST occurrence in the line, which for
+     labels that are substrings of their own element id
+     (feedTabLatest/Latest, confirmCancelBtn/Cancel, …) was
+     inside the id attribute — the id was translated/corrupted
+     (confirm panel + Recaw sheet crashed, feed/profile tabs and
+     the mint check button went dead in all 18 generated shells)
+     and the visible label stayed English. Every shell must
+     expose the en shell's exact id set. */
+  const idSetOf = h => new Set([...h.matchAll(/ id="([^"]+)"/g)].map(m => m[1]));
+  const enIds = idSetOf(enHtml);
+  const B2 = await import('./build-i18n.mjs');
+  for (const [code] of B2.LANGS) {
+    const h = read('../docs/' + code + '.html');
+    const ids = idSetOf(h);
+    ok(ids.size === enIds.size && [...enIds].every(i => ids.has(i)),
+      'v47: ' + code + '.html exposes the identical element-id set as en.html');
+  }
+  const deHtml = read('../docs/de.html');
+  ok(deHtml.includes('id="feedTabLatest"') && !deHtml.includes('>Latest</button>'),
+    'v47: de feedTabLatest keeps its id and its label is translated');
+  ok(deHtml.includes('id="confirmCancelBtn"') && !deHtml.includes('id="confirmAbbrechenBtn"'),
+    'v47: de confirmCancelBtn keeps its id (the confirm panel wires by this id)');
+  ok(viewerSrc.includes("/^https?:\\/\\//i.test(item.sourceUrl)"),
+    'v47: mirror source links render only for http(s) URLs (no javascript: hrefs)');
 }
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');

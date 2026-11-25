@@ -1,6 +1,6 @@
-/* CAW Social — web viewer (reading for everyone, name minting
-   through the visitor's own wallet, posting through the built-in
-   posting wallet whose key never leaves the visitor's browser).
+/* CAW Social — web viewer (reading for everyone; name minting
+   and posting both go through the built-in posting wallet,
+   whose key never leaves the visitor's browser).
    Fresh cache name per release; old caches are deleted on activate.
    Strategy is NETWORK FIRST for same-origin pages and assets, with
    the cache only as an offline fallback — a fresh visitor always
@@ -16,7 +16,7 @@
    users on 2026-11-08). viewer.js is in no old cache and matches no
    stub rule, so it reaches the network untouched; once this worker
    installs (skipWaiting + clients.claim) it takes over cleanly. */
-const CACHE = 'caw-view-v46';
+const CACHE = 'caw-view-v47';
 const SHELL = [
   './', 'index.html', 'en.html', 'ja.html',
   /* v36: the eighteen further language shells + their dict

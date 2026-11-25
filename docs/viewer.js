@@ -204,7 +204,7 @@ const T_EMBEDDED = {
     setAboutTitle: 'About',
     setAboutBody: 'CAW is a social app on QL1, a chain that runs without a central operator. Posts and follows are written to the public record — nobody can quietly rewrite them. Names are NFTs: yours stays yours.',
     setViewsNote: 'View counts are not public. Nobody — not the app, not this page — can see how many people looked at a post. Only on-chain actions (posts, likes, follows) are public.',
-    setVersionLbl: 'CAW Social — web v46',
+    setVersionLbl: 'CAW Social — web v47',
     setDangerTitle: 'Danger zone',
     setNoWallet: 'No posting wallet in this browser yet.',
     setSetupBtn: 'Set up the posting wallet',
@@ -614,7 +614,7 @@ const T_EMBEDDED = {
     setAboutTitle: 'このアプリについて',
     setAboutBody: 'CAW は QL1 上のソーシャルアプリです。QL1 は中央の運営者なしに動くチェーンで、投稿やフォローは公開記録に書かれ、誰もこっそり書き換えられません。名前は NFT で、あなたの名前はあなたのものです。',
     setViewsNote: '閲覧数は公開されません。アプリにもこのページにも、投稿が何回見られたかを知る方法はありません。公開されるのはオンチェーンの操作（投稿・いいね・フォロー）だけです。',
-    setVersionLbl: 'CAW Social — web v46',
+    setVersionLbl: 'CAW Social — web v47',
     setDangerTitle: '危険ゾーン',
     setNoWallet: 'このブラウザには、まだ投稿用ウォレットがありません。',
     setSetupBtn: '投稿用ウォレットを作る',
@@ -10050,7 +10050,7 @@ function mirrorItemHtml(item) {
   let h = '<div class="mirror-item' + (hl ? ' hl' : '') + '" data-mirror-item="' + esc(item.id) + '">';
   h += '<div class="mi-text">' + linkify(item.text || '') + '</div>';
   h += '<div class="mi-meta">';
-  if (item.sourceUrl) h += '<a href="' + esc(item.sourceUrl) + '" target="_blank" rel="noopener nofollow">' + esc(T.sourceLink) + '</a>';
+  if (item.sourceUrl && /^https?:\/\//i.test(item.sourceUrl)) h += '<a href="' + esc(item.sourceUrl) + '" target="_blank" rel="noopener nofollow">' + esc(T.sourceLink) + '</a>';
   const tm = mirrorTimeStr(item);
   if (tm) h += '<span>' + esc(tm) + '</span>';
   h += '</div>';

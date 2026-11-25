@@ -348,8 +348,24 @@ export function buildShell(lang, enHtml, jaHtml, app) {
       /* substitute from the END so earlier offsets stay valid */
       const subs = [];
       let cursor = 0;
+      /* v47 fix: a chunk must never be matched inside an id="…"
+         attribute. Several button labels are also substrings of
+         their own element id (id="feedTabLatest">Latest,
+         id="confirmCancelBtn">Cancel, id="sidePostBtn">…Post…):
+         the old first-occurrence search replaced the ID text,
+         corrupting the id viewer.js wires by (the confirm panel
+         crashed in all 18 generated shells) and leaving the
+         visible label in English. Skip id attribute spans. */
+      const idSpans = [...enLine.matchAll(/ id="[^"]*"/g)]
+        .map(m => [m.index, m.index + m[0].length]);
+      const findChunk = (needle, from) => {
+        let at = enLine.indexOf(needle, from);
+        while (at >= 0 && idSpans.some(([s, e]) => at >= s && at < e))
+          at = enLine.indexOf(needle, at + 1);
+        return at;
+      };
       for (const c of chunks) {
-        const at = enLine.indexOf(c.en, cursor);
+        const at = findChunk(c.en, cursor);
         if (at < 0) continue;
         subs.push({ at, len: c.en.length, chunk: c });
         cursor = at + c.en.length;
@@ -399,8 +415,10 @@ export function buildShell(lang, enHtml, jaHtml, app) {
     '  render();\n' +
     '})();\n</script>');
   /* load this language's dict before viewer.js */
-  html = html.replace('<script src="viewer.js?v=46"></script>',
-    '<script src="dict-' + lang + '.js?v=46"></script>\n<script src="viewer.js?v=46"></script>');
+  const vm = /viewer\.js\?v=(\d+)/.exec(html);
+  const ver = vm ? vm[1] : '46';
+  html = html.replace('<script src="viewer.js?v=' + ver + '"></script>',
+    '<script src="dict-' + lang + '.js?v=' + ver + '"></script>\n<script src="viewer.js?v=' + ver + '"></script>');
   if (rtl) html = html.split('>←<').join('>→<');
   /* v37 (B-PR1): the profile text-back label ("← Back") leads
      with its arrow inside the text chunk, so flip that one too. */
