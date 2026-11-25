@@ -413,8 +413,8 @@ console.log('— v9: linkify + relative time —');
 }
 
 console.log('— v25: version guards (v10 checks, updated values) —');
-ok(enHtml.includes('?v=45') && jaHtml.includes('?v=45'), 'shells reference ?v=45 assets');
-ok(swSrc.includes("caw-view-v45"), 'sw.js cache name is caw-view-v45');
+ok(enHtml.includes('?v=46') && jaHtml.includes('?v=46'), 'shells reference ?v=46 assets');
+ok(swSrc.includes("caw-view-v46"), 'sw.js cache name is caw-view-v46');
 ok(enHtml.includes('rel="preconnect"') && jaHtml.includes('rel="preconnect"'), 'shells preconnect to the RPC + explorer API hosts');
 ok(enHtml.includes('og:title') && jaHtml.includes('og:title'), 'shells carry OGP meta tags');
 
@@ -1350,7 +1350,7 @@ console.log('— v22: BurnHawk + HuntersDEX + the full wallet set —');
   ok((VS.match(/hydrateAttachmentsIn\(/g) || []).length >= 4, 'attachments hydrate in timeline, profile bucket and post detail');
   ok(VS.includes('const filesAtPost = compFiles') && VS.includes('mediaAttach(filesCaw, filesTx, f)'), 'composer snapshots files and uploads after the post lands');
   ok(VS.includes("MEDIA_API + '/v1/profile-media'") && VS.includes("MEDIA_API + '/v1/attach'") && VS.includes("MEDIA_API + '/v1/clear'"), 'uploads go to the signed endpoints');
-  ok(swJs.includes('caw-view-v45'), 'sw cache is caw-view-v45');
+  ok(swJs.includes('caw-view-v46'), 'sw cache is caw-view-v46');
 }
 
 /* ---- v28: plain send out of the posting wallet ----
@@ -3083,8 +3083,8 @@ console.log('— v36: twenty languages + RTL (M14) —');
     const rtl = B.RTL_LANGS.includes(code);
     ok(html.includes('<html lang="' + code + '" dir="' + (rtl ? 'rtl' : 'ltr') + '">'),
       'v36 M14: ' + code + '.html declares lang=' + code + ' dir=' + (rtl ? 'rtl' : 'ltr'));
-    ok(html.includes('viewer.js?v=45') && html.includes('style.css?v=45') && html.includes('__cawViewerBooted'),
-      'v36 M14: ' + code + '.html loads the v45 assets + watchdog');
+    ok(html.includes('viewer.js?v=46') && html.includes('style.css?v=46') && html.includes('__cawViewerBooted'),
+      'v36 M14: ' + code + '.html loads the v46 assets + watchdog');
     ok([...html.matchAll(/data-nav="([^"]+)"/g)].map(m => m[1]).join(',') === enNavSeq,
       'v36 M14: ' + code + '.html nav rows match the en shell, row for row');
     ok((html.match(/class="lang-slot"/g) || []).length === 2,
@@ -3094,8 +3094,8 @@ console.log('— v36: twenty languages + RTL (M14) —');
     if (rtl) ok(html.includes('>→<') && !html.includes('>←<'), 'v36 M14: ' + code + '.html back arrows point forward (RTL)');
     else ok(html.includes('>←<'), 'v36 M14: ' + code + '.html back arrows point back');
     if (code !== 'en' && code !== 'ja') {
-      const at = html.indexOf('dict-' + code + '.js?v=45');
-      ok(at >= 0 && at < html.indexOf('viewer.js?v=45'),
+      const at = html.indexOf('dict-' + code + '.js?v=46');
+      ok(at >= 0 && at < html.indexOf('viewer.js?v=46'),
         'v36 M14: ' + code + '.html loads its dict before viewer.js');
       ok(!html.includes('var ja ='), 'v36 M14: ' + code + '.html theme script has its labels baked in');
     }
@@ -3152,7 +3152,7 @@ console.log('— v36: twenty languages + RTL (M14) —');
      viewerSrc.includes("return h + 'h'") && viewerSrc.includes("return d + 'd'") &&
      !viewerSrc.includes('m + T.relMin'),
     'v37: relTime uses the app\u2019s compact literals, not the localised suffixes');
-  ok((viewerSrc.match(/CAW Social — web v45/g) || []).length === 2, 'v45: the version label reads web v45 in both embedded languages');
+  ok((viewerSrc.match(/CAW Social — web v46/g) || []).length === 2, 'v45: the version label reads web v46 in both embedded languages');
 
   /* stub-DOM boots: es and ar render from their dicts */
   const headSrc = viewerSrc.slice(0, viewerSrc.indexOf('/* ---------- minimal ABI helpers'));
