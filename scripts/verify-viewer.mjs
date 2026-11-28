@@ -173,6 +173,11 @@
    HuntersDEX in both navs of all twenty shells, its badge
    the literal status string "soon...", identical in every
    language (never translated); the bridge is not deployed.
+   v49: the row's badge is localized — the literal "soon..."
+   is replaced by the present-tense "in development" status
+   in each language (JA 「開発中」), resolved by the shell
+   generator from the app table's nav.inDevelopment key;
+   the row's shape, position and label are unchanged.
    Run: node scripts/verify-viewer.mjs */
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -418,8 +423,8 @@ console.log('— v9: linkify + relative time —');
 }
 
 console.log('— v25: version guards (v10 checks, updated values) —');
-ok(enHtml.includes('?v=48') && jaHtml.includes('?v=48'), 'shells reference ?v=48 assets');
-ok(swSrc.includes("caw-view-v48"), 'sw.js cache name is caw-view-v48');
+ok(enHtml.includes('?v=49') && jaHtml.includes('?v=49'), 'shells reference ?v=49 assets');
+ok(swSrc.includes("caw-view-v49"), 'sw.js cache name is caw-view-v49');
 ok(enHtml.includes('rel="preconnect"') && jaHtml.includes('rel="preconnect"'), 'shells preconnect to the RPC + explorer API hosts');
 ok(enHtml.includes('og:title') && jaHtml.includes('og:title'), 'shells carry OGP meta tags');
 
@@ -1355,7 +1360,7 @@ console.log('— v22: BurnHawk + HuntersDEX + the full wallet set —');
   ok((VS.match(/hydrateAttachmentsIn\(/g) || []).length >= 4, 'attachments hydrate in timeline, profile bucket and post detail');
   ok(VS.includes('const filesAtPost = compFiles') && VS.includes('mediaAttach(filesCaw, filesTx, f)'), 'composer snapshots files and uploads after the post lands');
   ok(VS.includes("MEDIA_API + '/v1/profile-media'") && VS.includes("MEDIA_API + '/v1/attach'") && VS.includes("MEDIA_API + '/v1/clear'"), 'uploads go to the signed endpoints');
-  ok(swJs.includes('caw-view-v48'), 'sw cache is caw-view-v48');
+  ok(swJs.includes('caw-view-v49'), 'sw cache is caw-view-v49');
 }
 
 /* ---- v28: plain send out of the posting wallet ----
@@ -3088,8 +3093,8 @@ console.log('— v36: twenty languages + RTL (M14) —');
     const rtl = B.RTL_LANGS.includes(code);
     ok(html.includes('<html lang="' + code + '" dir="' + (rtl ? 'rtl' : 'ltr') + '">'),
       'v36 M14: ' + code + '.html declares lang=' + code + ' dir=' + (rtl ? 'rtl' : 'ltr'));
-    ok(html.includes('viewer.js?v=48') && html.includes('style.css?v=48') && html.includes('__cawViewerBooted'),
-      'v36 M14: ' + code + '.html loads the v48 assets + watchdog');
+    ok(html.includes('viewer.js?v=49') && html.includes('style.css?v=49') && html.includes('__cawViewerBooted'),
+      'v36 M14: ' + code + '.html loads the v49 assets + watchdog');
     ok([...html.matchAll(/data-nav="([^"]+)"/g)].map(m => m[1]).join(',') === enNavSeq,
       'v36 M14: ' + code + '.html nav rows match the en shell, row for row');
     ok((html.match(/class="lang-slot"/g) || []).length === 2,
@@ -3099,8 +3104,8 @@ console.log('— v36: twenty languages + RTL (M14) —');
     if (rtl) ok(html.includes('>→<') && !html.includes('>←<'), 'v36 M14: ' + code + '.html back arrows point forward (RTL)');
     else ok(html.includes('>←<'), 'v36 M14: ' + code + '.html back arrows point back');
     if (code !== 'en' && code !== 'ja') {
-      const at = html.indexOf('dict-' + code + '.js?v=48');
-      ok(at >= 0 && at < html.indexOf('viewer.js?v=48'),
+      const at = html.indexOf('dict-' + code + '.js?v=49');
+      ok(at >= 0 && at < html.indexOf('viewer.js?v=49'),
         'v36 M14: ' + code + '.html loads its dict before viewer.js');
       ok(!html.includes('var ja ='), 'v36 M14: ' + code + '.html theme script has its labels baked in');
     }
@@ -3157,7 +3162,7 @@ console.log('— v36: twenty languages + RTL (M14) —');
      viewerSrc.includes("return h + 'h'") && viewerSrc.includes("return d + 'd'") &&
      !viewerSrc.includes('m + T.relMin'),
     'v37: relTime uses the app\u2019s compact literals, not the localised suffixes');
-  ok((viewerSrc.match(/CAW Social — web v48/g) || []).length === 2, 'v45: the version label reads web v48 in both embedded languages');
+  ok((viewerSrc.match(/CAW Social — web v49/g) || []).length === 2, 'v45: the version label reads web v49 in both embedded languages');
 
   /* stub-DOM boots: es and ar render from their dicts */
   const headSrc = viewerSrc.slice(0, viewerSrc.indexOf('/* ---------- minimal ABI helpers'));
@@ -4114,7 +4119,7 @@ console.log('— v47: generated shells keep the en shell\u2019s element ids —'
     'v47: mirror source links render only for http(s) URLs (no javascript: hrefs)');
 }
 
-console.log('— v48: the planned ETH⇄QL1 Bridge row (display only, no link) —');
+console.log('— v49: the planned ETH⇄QL1 Bridge row (display only, no link; badge localized) —');
 {
   /* The new ETH⇄QL1 bridge is PLANNED only (the trustless
      vault v1.1 is implemented + verified but NOT deployed;
@@ -4122,26 +4127,40 @@ console.log('— v48: the planned ETH⇄QL1 Bridge row (display only, no link) �
      the hard fork and community agreement). Both navs of
      every shell carry a plain <span> row between Get a name
      and HuntersDEX: no anchor, no href, no data-nav — it
-     cannot be tapped or clicked anywhere. Its badge is the
-     literal status string "soon...", the same in EVERY
-     language — the en and ja rows are byte-identical, so the
-     generated shells inherit it untranslated. */
+     cannot be tapped or clicked anywhere (v48 shape, kept).
+     v49: the badge is no longer the literal "soon..." — it
+     is the localized present-tense "in development" status,
+     one wording per language, resolved by the shell
+     generator from the app table's nav.inDevelopment key
+     (EN "In development" / JA 「開発中」). The label
+     "ETH⇄QL1 Bridge" itself stays untranslated. */
+  const BADGES = {
+    en: 'In development', ja: '開発中', zh: '开发中', ko: '개발 중',
+    es: 'En desarrollo', tr: 'Geliştiriliyor', fa: 'در حال توسعه',
+    id: 'Dalam pengembangan', vi: 'Đang phát triển', th: 'กำลังพัฒนา',
+    it: 'In sviluppo', pt: 'Em desenvolvimento', nl: 'In ontwikkeling',
+    pl: 'W opracowaniu', uk: 'У розробці', de: 'In Entwicklung',
+    ru: 'В разработке', ar: 'قيد التطوير', hi: 'विकासाधीन',
+    fr: 'En développement',
+  };
   const B3 = await import('./build-i18n.mjs');
   for (const [code] of B3.LANGS) {
     const h = read('../docs/' + code + '.html');
     const lines = h.split('\n').filter(l => l.includes('nav-planned'));
-    ok(lines.length === 2, 'v48: ' + code + '.html carries the planned bridge row in sidebar AND drawer', 'rows=' + lines.length);
+    ok(lines.length === 2, 'v49: ' + code + '.html carries the planned bridge row in sidebar AND drawer', 'rows=' + lines.length);
     ok(lines.every(l => l.includes('ETH⇄QL1 Bridge') && !l.includes('href') && !l.includes('data-nav') && !l.includes('<a ')),
-      'v48: ' + code + ': the row is a non-link span (no href, no data-nav, no anchor)');
+      'v49: ' + code + ': the row is a non-link span (no href, no data-nav, no anchor)');
     const badges = lines.map(l => (l.match(/nav-plan-badge">([^<]*)</) || [])[1]);
-    ok(badges.every(b => b === 'soon...'),
-      'v48: ' + code + ': badge is the literal "soon..." (untranslated in every language)', JSON.stringify(badges));
+    ok(badges.every(b => b === BADGES[code]),
+      'v49: ' + code + ': badge is the localized "in development" status', JSON.stringify(badges));
+    ok(!h.includes('nav-plan-badge">soon...') && badges.every(b => b !== 'soon...'),
+      'v49: ' + code + ': the old literal "soon..." badge no longer appears', JSON.stringify(badges));
     const g = [...h.matchAll(/data-nav="getname"/g)].map(m => m.index);
     const d = [...h.matchAll(/data-nav="dex"/g)].map(m => m.index);
     const p = [...h.matchAll(/nav-planned/g)].map(m => m.index);
     ok(g.length === 2 && d.length === 2 && p.length === 2 &&
        g[0] < p[0] && p[0] < d[0] && g[1] < p[1] && p[1] < d[1],
-      'v48: ' + code + ': the row sits between Get a name and HuntersDEX in both navs');
+      'v49: ' + code + ': the row sits between Get a name and HuntersDEX in both navs');
   }
 }
 
