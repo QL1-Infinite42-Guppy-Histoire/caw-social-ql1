@@ -176,23 +176,6 @@ button { font-family: inherit; }
    their own wiring. */
 .nav-settings { cursor: default; font-weight: 800; }
 .nav-settings:hover { background: none; }
-/* v48: the planned ETH⇄QL1 Bridge announcement row — a plain
-   label row like .nav-settings, not a control: it is a <span>,
-   carries no link and no data-nav, and never navigates. The
-   badge is the literal status string "soon...", the same in
-   every language (user's wording, never translated). */
-.nav-planned { cursor: default; }
-.nav-planned:hover { background: none; }
-.nav-plan-badge {
-  margin-left: auto; flex: 0 0 auto; white-space: nowrap;
-  font-size: 11px; font-weight: 800; color: var(--sub);
-  border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px;
-}
-/* the icon-only sidebar (900–1099px) hides labels; the badge
-   goes with them rather than overflow the 76px column. */
-@media (min-width: 900px) and (max-width: 1099px) {
-  .sidebar .nav-plan-badge { display: none; }
-}
 .drawer .nav-settings { font-size: 17px; }
 .nav-it {
   display: flex; align-items: center; gap: 18px;

@@ -178,6 +178,11 @@
    in each language (JA 「開発中」), resolved by the shell
    generator from the app table's nav.inDevelopment key;
    the row's shape, position and label are unchanged.
+   v50: the row is REMOVED again (user decision 2026-11-28) —
+   both navs of all twenty shells are back to the pre-v48
+   state (Get a name directly followed by HuntersDEX), and
+   the row-only CSS (.nav-planned / .nav-plan-badge) is gone
+   from style.css with it.
    Run: node scripts/verify-viewer.mjs */
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -423,8 +428,8 @@ console.log('— v9: linkify + relative time —');
 }
 
 console.log('— v25: version guards (v10 checks, updated values) —');
-ok(enHtml.includes('?v=49') && jaHtml.includes('?v=49'), 'shells reference ?v=49 assets');
-ok(swSrc.includes("caw-view-v49"), 'sw.js cache name is caw-view-v49');
+ok(enHtml.includes('?v=50') && jaHtml.includes('?v=50'), 'shells reference ?v=50 assets');
+ok(swSrc.includes("caw-view-v50"), 'sw.js cache name is caw-view-v50');
 ok(enHtml.includes('rel="preconnect"') && jaHtml.includes('rel="preconnect"'), 'shells preconnect to the RPC + explorer API hosts');
 ok(enHtml.includes('og:title') && jaHtml.includes('og:title'), 'shells carry OGP meta tags');
 
@@ -1360,7 +1365,7 @@ console.log('— v22: BurnHawk + HuntersDEX + the full wallet set —');
   ok((VS.match(/hydrateAttachmentsIn\(/g) || []).length >= 4, 'attachments hydrate in timeline, profile bucket and post detail');
   ok(VS.includes('const filesAtPost = compFiles') && VS.includes('mediaAttach(filesCaw, filesTx, f)'), 'composer snapshots files and uploads after the post lands');
   ok(VS.includes("MEDIA_API + '/v1/profile-media'") && VS.includes("MEDIA_API + '/v1/attach'") && VS.includes("MEDIA_API + '/v1/clear'"), 'uploads go to the signed endpoints');
-  ok(swJs.includes('caw-view-v49'), 'sw cache is caw-view-v49');
+  ok(swJs.includes('caw-view-v50'), 'sw cache is caw-view-v50');
 }
 
 /* ---- v28: plain send out of the posting wallet ----
@@ -3093,8 +3098,8 @@ console.log('— v36: twenty languages + RTL (M14) —');
     const rtl = B.RTL_LANGS.includes(code);
     ok(html.includes('<html lang="' + code + '" dir="' + (rtl ? 'rtl' : 'ltr') + '">'),
       'v36 M14: ' + code + '.html declares lang=' + code + ' dir=' + (rtl ? 'rtl' : 'ltr'));
-    ok(html.includes('viewer.js?v=49') && html.includes('style.css?v=49') && html.includes('__cawViewerBooted'),
-      'v36 M14: ' + code + '.html loads the v49 assets + watchdog');
+    ok(html.includes('viewer.js?v=50') && html.includes('style.css?v=50') && html.includes('__cawViewerBooted'),
+      'v36 M14: ' + code + '.html loads the v50 assets + watchdog');
     ok([...html.matchAll(/data-nav="([^"]+)"/g)].map(m => m[1]).join(',') === enNavSeq,
       'v36 M14: ' + code + '.html nav rows match the en shell, row for row');
     ok((html.match(/class="lang-slot"/g) || []).length === 2,
@@ -3104,8 +3109,8 @@ console.log('— v36: twenty languages + RTL (M14) —');
     if (rtl) ok(html.includes('>→<') && !html.includes('>←<'), 'v36 M14: ' + code + '.html back arrows point forward (RTL)');
     else ok(html.includes('>←<'), 'v36 M14: ' + code + '.html back arrows point back');
     if (code !== 'en' && code !== 'ja') {
-      const at = html.indexOf('dict-' + code + '.js?v=49');
-      ok(at >= 0 && at < html.indexOf('viewer.js?v=49'),
+      const at = html.indexOf('dict-' + code + '.js?v=50');
+      ok(at >= 0 && at < html.indexOf('viewer.js?v=50'),
         'v36 M14: ' + code + '.html loads its dict before viewer.js');
       ok(!html.includes('var ja ='), 'v36 M14: ' + code + '.html theme script has its labels baked in');
     }
@@ -3162,7 +3167,7 @@ console.log('— v36: twenty languages + RTL (M14) —');
      viewerSrc.includes("return h + 'h'") && viewerSrc.includes("return d + 'd'") &&
      !viewerSrc.includes('m + T.relMin'),
     'v37: relTime uses the app\u2019s compact literals, not the localised suffixes');
-  ok((viewerSrc.match(/CAW Social — web v49/g) || []).length === 2, 'v45: the version label reads web v49 in both embedded languages');
+  ok((viewerSrc.match(/CAW Social — web v50/g) || []).length === 2, 'v45: the version label reads web v50 in both embedded languages');
 
   /* stub-DOM boots: es and ar render from their dicts */
   const headSrc = viewerSrc.slice(0, viewerSrc.indexOf('/* ---------- minimal ABI helpers'));
@@ -4119,49 +4124,30 @@ console.log('— v47: generated shells keep the en shell\u2019s element ids —'
     'v47: mirror source links render only for http(s) URLs (no javascript: hrefs)');
 }
 
-console.log('— v49: the planned ETH⇄QL1 Bridge row (display only, no link; badge localized) —');
+console.log('— v50: the planned ETH⇄QL1 Bridge row is REMOVED (pre-v48 menus restored) —');
 {
-  /* The new ETH⇄QL1 bridge is PLANNED only (the trustless
-     vault v1.1 is implemented + verified but NOT deployed;
-     container-only line: any public operation comes after
-     the hard fork and community agreement). Both navs of
-     every shell carry a plain <span> row between Get a name
-     and HuntersDEX: no anchor, no href, no data-nav — it
-     cannot be tapped or clicked anywhere (v48 shape, kept).
-     v49: the badge is no longer the literal "soon..." — it
-     is the localized present-tense "in development" status,
-     one wording per language, resolved by the shell
-     generator from the app table's nav.inDevelopment key
-     (EN "In development" / JA 「開発中」). The label
-     "ETH⇄QL1 Bridge" itself stays untranslated. */
-  const BADGES = {
-    en: 'In development', ja: '開発中', zh: '开发中', ko: '개발 중',
-    es: 'En desarrollo', tr: 'Geliştiriliyor', fa: 'در حال توسعه',
-    id: 'Dalam pengembangan', vi: 'Đang phát triển', th: 'กำลังพัฒนา',
-    it: 'In sviluppo', pt: 'Em desenvolvimento', nl: 'In ontwikkeling',
-    pl: 'W opracowaniu', uk: 'У розробці', de: 'In Entwicklung',
-    ru: 'В разработке', ar: 'قيد التطوير', hi: 'विकासाधीन',
-    fr: 'En développement',
-  };
+  /* v48 added a display-only "ETH⇄QL1 Bridge" announcement
+     row between Get a name and HuntersDEX in both navs of
+     every shell; v49 localized its badge. v50 removes the
+     row entirely (user decision 2026-11-28): the menus are
+     back to their pre-v48 state, and the row-only CSS
+     (.nav-planned / .nav-plan-badge) leaves style.css too.
+     Nothing else about the row survives: no label, no badge
+     string, no class. */
   const B3 = await import('./build-i18n.mjs');
   for (const [code] of B3.LANGS) {
     const h = read('../docs/' + code + '.html');
-    const lines = h.split('\n').filter(l => l.includes('nav-planned'));
-    ok(lines.length === 2, 'v49: ' + code + '.html carries the planned bridge row in sidebar AND drawer', 'rows=' + lines.length);
-    ok(lines.every(l => l.includes('ETH⇄QL1 Bridge') && !l.includes('href') && !l.includes('data-nav') && !l.includes('<a ')),
-      'v49: ' + code + ': the row is a non-link span (no href, no data-nav, no anchor)');
-    const badges = lines.map(l => (l.match(/nav-plan-badge">([^<]*)</) || [])[1]);
-    ok(badges.every(b => b === BADGES[code]),
-      'v49: ' + code + ': badge is the localized "in development" status', JSON.stringify(badges));
-    ok(!h.includes('nav-plan-badge">soon...') && badges.every(b => b !== 'soon...'),
-      'v49: ' + code + ': the old literal "soon..." badge no longer appears', JSON.stringify(badges));
-    const g = [...h.matchAll(/data-nav="getname"/g)].map(m => m.index);
-    const d = [...h.matchAll(/data-nav="dex"/g)].map(m => m.index);
-    const p = [...h.matchAll(/nav-planned/g)].map(m => m.index);
-    ok(g.length === 2 && d.length === 2 && p.length === 2 &&
-       g[0] < p[0] && p[0] < d[0] && g[1] < p[1] && p[1] < d[1],
-      'v49: ' + code + ': the row sits between Get a name and HuntersDEX in both navs');
+    ok(!h.includes('nav-planned') && !h.includes('nav-plan-badge') && !h.includes('ETH⇄QL1 Bridge'),
+      'v50: ' + code + '.html carries no trace of the bridge row (class, badge or label)');
+    const navLines = h.split('\n').filter(l => l.includes('class="nav-it'));
+    const gi = navLines.map((l, i) => l.includes('data-nav="getname"') ? i : -1).filter(i => i >= 0);
+    const di = navLines.map((l, i) => l.includes('data-nav="dex"') ? i : -1).filter(i => i >= 0);
+    ok(gi.length === 2 && di.length === 2 && di[0] === gi[0] + 1 && di[1] === gi[1] + 1,
+      'v50: ' + code + ': Get a name is directly followed by HuntersDEX in both navs');
   }
+  const css = read('../docs/style.css');
+  ok(!css.includes('.nav-planned') && !css.includes('.nav-plan-badge'),
+    'v50: style.css no longer carries the row-only .nav-planned / .nav-plan-badge rules');
 }
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
