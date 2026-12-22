@@ -44,10 +44,9 @@ const CAW_NAME = '0x864f08Af11F6DC2c0De42562e4664d4f033D393f';
 const CAW_ACTIONS = '0x95c2AFEc2dE8b09323Cdc7E40Bcce42C3C49E496';
 const MINTER = '0xFC2f8743E3b09a6c973B114c3a082433e974eD9f';
 const QCAW = '0xd2140E16aDf37194036865E90BbCA1139b739d0D';
-/* CAWname marketplace: empty until the one signed deployment is
-   configured here. The search works before deployment; listing
-   and buying stay honestly disabled until this is an address. */
-const CAW_MARKETPLACE = '';
+/* CAWname marketplace: deployed on QL1 and verified against the
+   audited runtime bytecode pin below before configuration. */
+const CAW_MARKETPLACE = '0x54f6b49e74c3AeaD1a00e9c3F0fA5fd14F679BFC';
 const CAW_MARKETPLACE_DEPLOY_URL = 'marketplace-deploy/';
 /* Audited runtime bytecode of CawNameMarketplace (Paris). Before any
    marketplace write the viewer fetches eth_getCode at the configured

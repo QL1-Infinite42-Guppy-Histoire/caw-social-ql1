@@ -428,8 +428,8 @@ console.log('— v9: linkify + relative time —');
 }
 
 console.log('— v25: version guards (v10 checks, updated values) —');
-ok(enHtml.includes('?v=52') && jaHtml.includes('?v=52'), 'shells reference ?v=52 assets');
-ok(swSrc.includes("caw-view-v52"), 'sw.js cache name is caw-view-v52');
+ok(enHtml.includes('?v=53') && jaHtml.includes('?v=53'), 'shells reference ?v=53 assets');
+ok(swSrc.includes("caw-view-v53"), 'sw.js cache name is caw-view-v53');
 ok(enHtml.includes('rel="preconnect"') && jaHtml.includes('rel="preconnect"'), 'shells preconnect to the RPC + explorer API hosts');
 ok(enHtml.includes('og:title') && jaHtml.includes('og:title'), 'shells carry OGP meta tags');
 
@@ -1124,9 +1124,10 @@ console.log('— v51: CAWname market/search, ETH⇔QL1 development notice, own-p
      V.T_EMBEDDED.ja.bridgeBody.includes('まだ使えません') &&
      V.T_EMBEDDED.en.bridgeBody.includes('in development'),
     'bridge copy honestly says it cannot be used yet');
-  ok(V.CAW_MARKETPLACE === '' && viewerSrc.includes('marketplace-deploy/') &&
+  ok(V.CAW_MARKETPLACE === '0x54f6b49e74c3AeaD1a00e9c3F0fA5fd14F679BFC' &&
+     viewerSrc.includes('marketplace-deploy/') &&
      V.T_EMBEDDED.ja.marketPending.includes('まだ配置されていない'),
-    'marketplace is honestly deployment-pending with a deploy link until configured');
+    'marketplace is configured with the verified deployed contract address');
   const rows = [
     { id: 4, name: 'abc', price: 30n }, { id: 2, name: '123', price: 10n },
     { id: 3, name: '9z', price: null }, { id: 5, name: 'abcd1234', price: 20n },
@@ -1429,7 +1430,7 @@ console.log('— v22: BurnHawk + HuntersDEX + the full wallet set —');
   ok((VS.match(/hydrateAttachmentsIn\(/g) || []).length >= 4, 'attachments hydrate in timeline, profile bucket and post detail');
   ok(VS.includes('const filesAtPost = compFiles') && VS.includes('mediaAttach(filesCaw, filesTx, f)'), 'composer snapshots files and uploads after the post lands');
   ok(VS.includes("MEDIA_API + '/v1/profile-media'") && VS.includes("MEDIA_API + '/v1/attach'") && VS.includes("MEDIA_API + '/v1/clear'"), 'uploads go to the signed endpoints');
-  ok(swJs.includes('caw-view-v52'), 'sw cache is caw-view-v52');
+  ok(swJs.includes('caw-view-v53'), 'sw cache is caw-view-v53');
 }
 
 /* ---- v28: plain send out of the posting wallet ----
@@ -3162,8 +3163,8 @@ console.log('— v36: twenty languages + RTL (M14) —');
     const rtl = B.RTL_LANGS.includes(code);
     ok(html.includes('<html lang="' + code + '" dir="' + (rtl ? 'rtl' : 'ltr') + '">'),
       'v36 M14: ' + code + '.html declares lang=' + code + ' dir=' + (rtl ? 'rtl' : 'ltr'));
-    ok(html.includes('viewer.js?v=52') && html.includes('style.css?v=52') && html.includes('__cawViewerBooted'),
-      'v36 M14: ' + code + '.html loads the v51 assets + watchdog');
+    ok(html.includes('viewer.js?v=53') && html.includes('style.css?v=53') && html.includes('__cawViewerBooted'),
+      'v36 M14: ' + code + '.html loads the v53 assets + watchdog');
     ok([...html.matchAll(/data-nav="([^"]+)"/g)].map(m => m[1]).join(',') === enNavSeq,
       'v36 M14: ' + code + '.html nav rows match the en shell, row for row');
     ok((html.match(/class="lang-slot"/g) || []).length === 2,
@@ -3173,8 +3174,8 @@ console.log('— v36: twenty languages + RTL (M14) —');
     if (rtl) ok(html.includes('>→<') && !html.includes('>←<'), 'v36 M14: ' + code + '.html back arrows point forward (RTL)');
     else ok(html.includes('>←<'), 'v36 M14: ' + code + '.html back arrows point back');
     if (code !== 'en' && code !== 'ja') {
-      const at = html.indexOf('dict-' + code + '.js?v=52');
-      ok(at >= 0 && at < html.indexOf('viewer.js?v=52'),
+      const at = html.indexOf('dict-' + code + '.js?v=53');
+      ok(at >= 0 && at < html.indexOf('viewer.js?v=53'),
         'v36 M14: ' + code + '.html loads its dict before viewer.js');
       ok(!html.includes('var ja ='), 'v36 M14: ' + code + '.html theme script has its labels baked in');
     }
