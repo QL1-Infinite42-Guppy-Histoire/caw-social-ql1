@@ -57,6 +57,12 @@
     <span class="en">Non-custodial: the name stays in the seller's wallet while listed.</span></li>
   <li>管理者・アップグレード・停止機能はありません。コンストラクタ引数もありません。
     <span class="en">No owner, admin, pause, or upgrade path; no constructor arguments.</span></li>
+  <li>出品は30日で期限切れになります。期限切れ・持ち主変更・承認取消で買えなくなった出品は、誰でも取り消して掃除できます。
+    <span class="en">Listings expire after 30 days; expired or otherwise unbuyable listings can be cleaned up by anyone.</span></li>
+  <li>CawName契約の所有者は、発行・アクション・表示情報の設定や預け入れ・引き出しの可否を変更できます。名前の中のqCAWは報酬や消費で変わることがあります。
+    <span class="en">The CawName contract owner can change minter/actions/metadata settings and whether deposits/withdrawals are enabled; deposited qCAW can change via rewards/spending.</span></li>
+  <li>QL1（chainId 766）以外ではデプロイ自体が失敗します。
+    <span class="en">Deployment itself reverts on any chain other than QL1 (766).</span></li>
   <li>対象は QL1（chainId 766）の CawName と qCAW に固定されています。
     <div>CawName: <code>0x864f08Af11F6DC2c0De42562e4664d4f033D393f</code></div>
     <div>qCAW: <code>0xd2140E16aDf37194036865E90BbCA1139b739d0D</code></div></li>
@@ -105,6 +111,12 @@ const EXPECTED = {
   cawName: '0x864f08Af11F6DC2c0De42562e4664d4f033D393f',
   qCaw: '0xd2140E16aDf37194036865E90BbCA1139b739d0D',
   chainId: 766,
+  // Pinned creation bytecode: if bytecode.json is stale (old CDN copy)
+  // or tampered with, its length/SHA-256 will not match and the deploy
+  // button stays disabled. Update these two values whenever the
+  // contract is recompiled (contracts/compile.mjs prints them).
+  bytecodeLength: 7651,
+  bytecodeSha256: '17548035154d08797ff4759cc71bf32605fdcd20c64760cfdedda667c084d8df',
 };
 
 const statusEl = document.getElementById('status');
@@ -113,6 +125,20 @@ const deployBtn = document.getElementById('deployBtn');
 let artifact = null;
 
 function setStatus(text) { statusEl.textContent = text; }
+
+async function sha256HexOfBytecode(bytecode) {
+  if (!window.crypto || !crypto.subtle) {
+    throw new Error('このブラウザではバイトコードのハッシュ確認ができないため、デプロイを中止しました。HTTPSで開いてください。');
+  }
+  const hex = bytecode.slice(2);
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i++) {
+    bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)]
+    .map((b) => b.toString(16).padStart(2, '0')).join('');
+}
 
 async function loadBytecode() {
   const res = await fetch('./bytecode.json', { cache: 'no-cache' });
@@ -124,14 +150,25 @@ async function loadBytecode() {
       data.qCaw !== EXPECTED.qCaw ||
       data.feeBps !== 0 ||
       typeof data.bytecode !== 'string' ||
-      !/^0x[0-9a-fA-F]+$/.test(data.bytecode)) {
+      !/^0x([0-9a-fA-F]{2})+$/.test(data.bytecode)) {
     throw new Error('bytecode.json の内容が想定と違います。デプロイを中止しました。');
   }
-  artifact = data;
   const bytes = (data.bytecode.length - 2) / 2;
+  const sha256 = await sha256HexOfBytecode(data.bytecode);
+  if (bytes !== EXPECTED.bytecodeLength ||
+      sha256 !== EXPECTED.bytecodeSha256 ||
+      data.bytecodeLength !== EXPECTED.bytecodeLength ||
+      data.bytecodeSha256 !== EXPECTED.bytecodeSha256) {
+    throw new Error(
+      'バイトコードが想定と一致しません（古いキャッシュの可能性があります）。' +
+      'デプロイを中止しました。読み込んだ長さ ' + bytes + ' bytes / SHA-256 ' + sha256 +
+      '、想定 ' + EXPECTED.bytecodeLength + ' bytes / ' + EXPECTED.bytecodeSha256);
+  }
+  artifact = data;
   infoEl.textContent =
     'CawNameMarketplace / ' + data.compiler + ' / evmVersion ' + data.evmVersion +
-    ' / 作成バイトコード ' + bytes + ' bytes / 手数料 0';
+    ' / 作成バイトコード ' + bytes + ' bytes / 手数料 0' +
+    ' / SHA-256 ' + sha256 + '（想定と一致）';
   deployBtn.disabled = false;
 }
 
@@ -192,12 +229,35 @@ async function deploy() {
         params: [{ from: accounts[0], data: artifact.bytecode, value: '0x0' }],
       });
     } catch (e) {
-      gas = undefined; // wallet will estimate at signing time
+      // A failed estimate means creation would revert (wrong chain,
+      // no gas funds, ...). Abort instead of letting the wallet send
+      // a doomed transaction.
+      throw new Error('ガス見積もりに失敗したため中止しました。QL1に接続し、ガス代のQOMがあるか確認してください。(' +
+        ((e && e.message) || String(e)) + ')');
+    }
+
+    // Final recheck immediately before sending: chain, account, and
+    // the bytecode hash must all still match what was verified.
+    const chainNow = await ethereum.request({ method: 'eth_chainId' });
+    if (chainNow !== QL1.chainIdHex) {
+      throw new Error('QL1（chainId 766）に切り替わっていません。中止しました。');
+    }
+    const accountsNow = await ethereum.request({ method: 'eth_accounts' });
+    if (!accountsNow || !accountsNow[0] ||
+        accountsNow[0].toLowerCase() !== accounts[0].toLowerCase()) {
+      throw new Error('ウォレットのアカウントが変わっています。中止しました。');
+    }
+    const shaNow = await sha256HexOfBytecode(artifact.bytecode);
+    if (shaNow !== EXPECTED.bytecodeSha256 ||
+        (artifact.bytecode.length - 2) / 2 !== EXPECTED.bytecodeLength) {
+      throw new Error('バイトコードが想定と一致しません。中止しました。');
     }
 
     setStatus('ウォレットで署名してください（1回だけ）。');
-    const tx = { from: accounts[0], data: artifact.bytecode, value: '0x0' };
-    if (gas) tx.gas = gas;
+    const tx = {
+      from: accounts[0], data: artifact.bytecode, value: '0x0',
+      gas, chainId: QL1.chainIdHex,
+    };
     const txHash = await ethereum.request({
       method: 'eth_sendTransaction',
       params: [tx],

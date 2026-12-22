@@ -108,8 +108,13 @@ async function main() {
     assert.equal(s, ethers.ZeroAddress);
     assert.equal(p, 0n);
     assert.equal(active, false);
-    const [ids, sellers, prices] = await prod.getListings(0, 10);
-    assert.deepEqual([ids.length, sellers.length, prices.length], [0, 0, 0]);
+    const [ids, sellers, prices, expiresAts] = await prod.getListings(0, 10);
+    assert.deepEqual(
+      [ids.length, sellers.length, prices.length, expiresAts.length],
+      [0, 0, 0, 0],
+    );
+    const details = await prod.listingDetails(1);
+    assert.deepEqual([...details], [ethers.ZeroAddress, 0n, 0n, false]);
     console.log(
       `   (local deploy gas used: ${prodReceipt.gasUsed}, ` +
         `creation ${(production.bytecode.length - 2) / 2} bytes, ` +
@@ -260,6 +265,7 @@ async function main() {
       .map((l) => market.interface.parseLog(l))
       .find((l) => l && l.name === 'Bought');
     assert.ok(log, 'Bought event');
+    assert.equal(log.args.seller, sellerAddr);
     assert.equal(log.args.buyer, buyerAddr);
     assert.equal(log.args.price, PRICE);
     assert.equal(await qcaw.balanceOf(sellerAddr), sellerBefore + PRICE);
@@ -384,14 +390,19 @@ async function main() {
     const ids = [];
     for (let i = 0; i < 5; i++) {
       const id = await mintTo(seller);
-      await listApproved(id, PRICE + BigInt(i));
+      await listApproved(id, PRICE + BigInt(i) * 10n ** 18n);
       ids.push(id);
     }
     assert.equal(await market.totalListings(), 5n);
     let [pageIds, pageSellers, pagePrices] = await market.getListings(0, 2);
     assert.deepEqual(pageIds.map(Number), [ids[0], ids[1]]);
     assert.ok(pageSellers.every((s) => s === sellerAddr));
-    assert.deepEqual([...pagePrices], [PRICE, PRICE + 1n]);
+    assert.deepEqual([...pagePrices], [PRICE, PRICE + 10n ** 18n]);
+    const [, , , pageExpiries] = await market.getListings(0, 2);
+    const nowSec = BigInt((await provider.getBlock('latest')).timestamp);
+    for (const exp of pageExpiries) {
+      assert.ok(exp > nowSec && exp <= nowSec + 30n * 24n * 3600n, 'expiry within 30 days');
+    }
     [pageIds] = await market.getListings(2, 2);
     assert.deepEqual(pageIds.map(Number), [ids[2], ids[3]]);
     [pageIds] = await market.getListings(4, 2);
@@ -409,7 +420,7 @@ async function main() {
     await (await market.cancel(ids[1], OV)).wait();
     [pageIds, , pagePrices] = await market.getListings(0, 10);
     assert.deepEqual(pageIds.map(Number), [ids[0], ids[4], ids[2], ids[3]]);
-    assert.deepEqual([...pagePrices], [PRICE, PRICE + 4n, PRICE + 2n, PRICE + 3n]);
+    assert.deepEqual([...pagePrices], [PRICE, PRICE + 4n * 10n ** 18n, PRICE + 2n * 10n ** 18n, PRICE + 3n * 10n ** 18n]);
     // The swapped entry is still buyable at its own price.
     await (await marketAs(buyer).buy(ids[4], OV)).wait();
     [pageIds] = await market.getListings(0, 10);
@@ -417,6 +428,303 @@ async function main() {
     for (const id of [ids[0], ids[2], ids[3]]) await (await market.cancel(id, OV)).wait();
     assert.equal(await market.totalListings(), 0n);
   });
+
+  async function warpDays(days) {
+    await provider.send('evm_increaseTime', [days * 24 * 3600]);
+    await provider.send('evm_mine', []);
+  }
+
+  await test('fractional qCAW prices are allowed', async () => {
+    const id = await mintTo(seller);
+    await (await nft.setApprovalForAll(marketAddr, true, OV)).wait();
+    await (await market.list(id, 15n * 10n ** 17n, OV)).wait(); // 1.5 qCAW
+    assert.equal((await market.listingOf(id))[1], 15n * 10n ** 17n);
+    await (await market.updatePrice(id, 25n * 10n ** 17n, OV)).wait(); // 2.5 qCAW
+    const sellerBefore = await qcaw.balanceOf(sellerAddr);
+    await (await marketAs(buyer).buy(id, OV)).wait();
+    assert.equal(await qcaw.balanceOf(sellerAddr), sellerBefore + 25n * 10n ** 17n);
+    assert.equal(await nft.ownerOf(id), buyerAddr);
+  });
+
+  await test('minDeposit: buy reverts if deposit withdrawn, succeeds if intact', async () => {
+    const id = await mintTo(seller);
+    await listApproved(id);
+    await (await nft.setDeposit(id, PRICE / 2n, OV)).wait();
+    // Deposit intact: minDeposit equal to the balance succeeds.
+    await expectRevert(
+      marketAs(buyer).buyWithMaxPriceAndMinDeposit(id, PRICE, PRICE / 2n + 1n, OV),
+      'minDeposit above balance',
+    );
+    // Seller withdraws the deposit after the buyer saw it.
+    await (await nft.setDeposit(id, 0, OV)).wait();
+    const buyerBefore = await qcaw.balanceOf(buyerAddr);
+    await expectRevert(
+      marketAs(buyer).buyWithMaxPriceAndMinDeposit(id, PRICE, PRICE / 2n, OV),
+      'deposit withdrawn before buy',
+    );
+    assert.equal(await qcaw.balanceOf(buyerAddr), buyerBefore, 'buyer not charged');
+    assert.equal(await nft.ownerOf(id), sellerAddr);
+    // Restored deposit: purchase goes through at exact price.
+    await (await nft.setDeposit(id, PRICE / 2n, OV)).wait();
+    const sellerBefore = await qcaw.balanceOf(sellerAddr);
+    await (await marketAs(buyer).buyWithMaxPriceAndMinDeposit(id, PRICE, PRICE / 2n, OV)).wait();
+    assert.equal(await qcaw.balanceOf(sellerAddr), sellerBefore + PRICE);
+    assert.equal(await nft.ownerOf(id), buyerAddr);
+    // Price guard still applies alongside minDeposit.
+    const id2 = await mintTo(seller);
+    await listApproved(id2);
+    await expectRevert(
+      marketAs(buyer).buyWithMaxPriceAndMinDeposit(id2, PRICE - 1n, 0, OV),
+      'maxPrice below price with minDeposit',
+    );
+    await (await market.cancel(id2, OV)).wait();
+  });
+
+  await test('approval modes: per-token only buy succeeds', async () => {
+    const id = await mintTo(seller);
+    await (await nft.setApprovalForAll(marketAddr, false, OV)).wait();
+    await (await nft.approve(marketAddr, id, OV)).wait();
+    await (await market.list(id, PRICE, OV)).wait();
+    await (await marketAs(buyer).buy(id, OV)).wait();
+    assert.equal(await nft.ownerOf(id), buyerAddr);
+    await (await nft.setApprovalForAll(marketAddr, true, OV)).wait();
+  });
+
+  await test('approval cleared by buy: relist needs fresh approval', async () => {
+    const id = await mintTo(seller);
+    await listApproved(id);
+    await (await marketAs(buyer).buy(id, OV)).wait();
+    await (await nftAs(buyer).setApprovalForAll(marketAddr, false, OV)).wait();
+    await expectRevert(marketAs(buyer).list(id, PRICE, OV), 'relist without approval');
+    await (await nftAs(buyer).approve(marketAddr, id, OV)).wait();
+    await (await marketAs(buyer).list(id, PRICE, OV)).wait();
+    await (await marketAs(buyer).cancel(id, OV)).wait();
+  });
+
+  await test('approval modes: one revoked, the other still works', async () => {
+    // Both granted, per-token revoked -> operator approval carries.
+    let id = await mintTo(seller);
+    await (await nft.setApprovalForAll(marketAddr, true, OV)).wait();
+    await (await nft.approve(marketAddr, id, OV)).wait();
+    await (await nft.approve(ethers.ZeroAddress, id, OV)).wait();
+    await (await market.list(id, PRICE, OV)).wait();
+    await (await marketAs(buyer).buy(id, OV)).wait();
+    assert.equal(await nft.ownerOf(id), buyerAddr);
+    // Both granted, operator revoked -> per-token approval carries.
+    id = await mintTo(seller);
+    await (await nft.approve(marketAddr, id, OV)).wait();
+    await (await nft.setApprovalForAll(marketAddr, false, OV)).wait();
+    await (await market.list(id, PRICE, OV)).wait();
+    await (await marketAs(buyer).buy(id, OV)).wait();
+    assert.equal(await nft.ownerOf(id), buyerAddr);
+    await (await nft.setApprovalForAll(marketAddr, true, OV)).wait();
+  });
+
+  await test('postcondition: fee-on-transfer qCAW reverts atomically', async () => {
+    const id = await mintTo(seller);
+    await listApproved(id);
+    const sellerBefore = await qcaw.balanceOf(sellerAddr);
+    const buyerBefore = await qcaw.balanceOf(buyerAddr);
+    await (await qcaw.setReturnMode(3, OV)).wait(); // seller would get 90%
+    await expectRevert(marketAs(buyer).buy(id, OV), 'fee-on-transfer');
+    await (await qcaw.setReturnMode(0, OV)).wait();
+    assert.equal(await qcaw.balanceOf(sellerAddr), sellerBefore);
+    assert.equal(await qcaw.balanceOf(buyerAddr), buyerBefore);
+    assert.equal(await nft.ownerOf(id), sellerAddr);
+    assert.equal((await market.listingOf(id))[2], true, 'listing restored');
+    await (await market.cancel(id, OV)).wait();
+  });
+
+  await test('postcondition: no-op qCAW transfer reverts atomically', async () => {
+    const id = await mintTo(seller);
+    await listApproved(id);
+    const buyerBefore = await qcaw.balanceOf(buyerAddr);
+    await (await qcaw.setReturnMode(4, OV)).wait(); // returns true, moves nothing
+    await expectRevert(marketAs(buyer).buy(id, OV), 'no-op qCAW');
+    await (await qcaw.setReturnMode(0, OV)).wait();
+    assert.equal(await qcaw.balanceOf(buyerAddr), buyerBefore);
+    assert.equal(await nft.ownerOf(id), sellerAddr);
+    assert.equal((await market.listingOf(id))[2], true);
+    await (await market.cancel(id, OV)).wait();
+  });
+
+  await test('postcondition: no-op / wrong-recipient NFT transfer reverts', async () => {
+    for (const mode of [1, 2]) {
+      const id = await mintTo(seller);
+      await listApproved(id);
+      const sellerBefore = await qcaw.balanceOf(sellerAddr);
+      const buyerBefore = await qcaw.balanceOf(buyerAddr);
+      await (await nft.setTransferMode(mode, OV)).wait();
+      await expectRevert(marketAs(buyer).buy(id, OV), 'NFT transfer mode ' + mode);
+      await (await nft.setTransferMode(0, OV)).wait();
+      assert.equal(await qcaw.balanceOf(sellerAddr), sellerBefore, 'payment rolled back');
+      assert.equal(await qcaw.balanceOf(buyerAddr), buyerBefore);
+      assert.equal(await nft.ownerOf(id), sellerAddr);
+      assert.equal((await market.listingOf(id))[2], true);
+      await (await market.cancel(id, OV)).wait();
+    }
+  });
+
+  await test('expiry: listingDetails, buy reverts after 30 days, cancelStale by anyone', async () => {
+    const id = await mintTo(seller);
+    await listApproved(id);
+    const [s2, p2, expiresAt, active] = await market.listingDetails(id);
+    assert.deepEqual([s2, p2, active], [sellerAddr, PRICE, true]);
+    const nowSec = BigInt((await provider.getBlock('latest')).timestamp);
+    assert.ok(expiresAt > nowSec + 29n * 24n * 3600n, 'expiry ~30 days out');
+    assert.ok(expiresAt <= nowSec + 30n * 24n * 3600n, 'expiry not beyond 30 days');
+    await expectRevert(marketAs(third).cancelStale(id, OV), 'cancelStale live listing');
+    await warpDays(31);
+    const buyerBefore = await qcaw.balanceOf(buyerAddr);
+    await expectRevert(marketAs(buyer).buy(id, OV), 'buy expired listing');
+    assert.equal(await qcaw.balanceOf(buyerAddr), buyerBefore, 'buyer not charged');
+    // listingOf active only means the record exists, not buyable.
+    assert.equal((await market.listingOf(id))[2], true);
+    await (await marketAs(third).cancelStale(id, OV)).wait();
+    assert.equal((await market.listingOf(id))[2], false);
+    assert.equal(await market.totalListings(), 0n);
+  });
+
+  await test('expiry: updatePrice extends expiry by 30 days', async () => {
+    const id = await mintTo(seller);
+    await listApproved(id);
+    await warpDays(20);
+    await (await market.updatePrice(id, PRICE * 2n, OV)).wait();
+    await warpDays(20); // 40 days after listing, 20 after repricing
+    await (await marketAs(buyer).buy(id, OV)).wait();
+    assert.equal(await nft.ownerOf(id), buyerAddr);
+  });
+
+  await test('resurrection: transfer back revives only until expiry', async () => {
+    // Back before expiry: buyable again (approval-for-all still stands).
+    let id = await mintTo(seller);
+    await listApproved(id);
+    await (await nft.transferFrom(sellerAddr, thirdAddr, id, OV)).wait();
+    await expectRevert(marketAs(buyer).buy(id, OV), 'transferred away');
+    await (await nftAs(third).transferFrom(thirdAddr, sellerAddr, id, OV)).wait();
+    await (await marketAs(buyer).buy(id, OV)).wait();
+    assert.equal(await nft.ownerOf(id), buyerAddr);
+    // Back after expiry: still dead, anyone can clean up.
+    id = await mintTo(seller);
+    await listApproved(id);
+    await (await nft.transferFrom(sellerAddr, thirdAddr, id, OV)).wait();
+    await warpDays(31);
+    await (await nftAs(third).transferFrom(thirdAddr, sellerAddr, id, OV)).wait();
+    await expectRevert(marketAs(buyer).buy(id, OV), 'resurrected after expiry');
+    await (await marketAs(buyer).cancelStale(id, OV)).wait();
+    assert.equal((await market.listingOf(id))[2], false);
+  });
+
+  await test('cancelStale: revoked approval / transferred / burned; live reverts', async () => {
+    // Revoked approval.
+    let id = await mintTo(seller);
+    await (await nft.setApprovalForAll(marketAddr, false, OV)).wait();
+    await (await nft.approve(marketAddr, id, OV)).wait();
+    await (await market.list(id, PRICE, OV)).wait();
+    await expectRevert(marketAs(third).cancelStale(id, OV), 'live per-token listing');
+    await (await nft.approve(ethers.ZeroAddress, id, OV)).wait();
+    await (await marketAs(third).cancelStale(id, OV)).wait();
+    assert.equal((await market.listingOf(id))[2], false);
+    await (await nft.setApprovalForAll(marketAddr, true, OV)).wait();
+    // Transferred away: an unrelated account can clean up.
+    id = await mintTo(seller);
+    await listApproved(id);
+    await (await nft.transferFrom(sellerAddr, thirdAddr, id, OV)).wait();
+    await (await marketAs(buyer).cancelStale(id, OV)).wait();
+    assert.equal((await market.listingOf(id))[2], false);
+    // Burned: ownerOf reverts, cleanup still works.
+    id = await mintTo(seller);
+    await listApproved(id);
+    await (await nft.burn(id, OV)).wait();
+    await (await marketAs(buyer).cancelStale(id, OV)).wait();
+    assert.equal((await market.listingOf(id))[2], false);
+    await expectRevert(marketAs(buyer).cancelStale(id, OV), 'cancelStale unlisted');
+  });
+
+  await test('enumeration fuzz: 120 listings, random cancel/buy/relist', async () => {
+    await (await qcaw.mint(buyerAddr, PRICE * 10000n, OV)).wait();
+    await (await qcaw.mint(thirdAddr, PRICE * 10000n, OV)).wait();
+    await (await qcawAs(buyer).approve(marketAddr, PRICE * 10000n, OV)).wait();
+    await (await qcawAs(third).approve(marketAddr, PRICE * 10000n, OV)).wait();
+    await (await nft.setApprovalForAll(marketAddr, true, OV)).wait();
+    await (await nftAs(buyer).setApprovalForAll(marketAddr, true, OV)).wait();
+    await (await nftAs(third).setApprovalForAll(marketAddr, true, OV)).wait();
+    const actorOf = (addr) => addr === sellerAddr ? seller : addr === buyerAddr ? buyer : third;
+    const buyerFor = (sellerA) => sellerA === buyerAddr ? third : buyer;
+
+    const model = new Map(); // id -> {seller, price}
+    const owners = new Map(); // id -> owner address
+    const allIds = [];
+    for (let i = 0; i < 120; i++) {
+      const id = await mintTo(seller);
+      const price = PRICE + BigInt(i) * 10n ** 18n;
+      await (await market.list(id, price, OV)).wait();
+      model.set(id, { seller: sellerAddr, price });
+      owners.set(id, sellerAddr);
+      allIds.push(id);
+    }
+    // Deterministic RNG (mulberry32) so failures reproduce.
+    let seed = 0x42c0ffee;
+    const rand = () => {
+      seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    async function checkInvariant(label) {
+      assert.equal(await market.totalListings(), BigInt(model.size), label + ': total');
+      const seen = new Map();
+      let offset = 0;
+      for (;;) {
+        const [ids, sellers, prices, expiries] = await market.getListings(offset, 37);
+        if (ids.length === 0) break;
+        ids.forEach((rawId, i) => {
+          const id = Number(rawId);
+          assert.ok(!seen.has(id), label + ': duplicate id ' + id);
+          seen.set(id, { seller: sellers[i], price: prices[i], expiresAt: expiries[i] });
+        });
+        offset += ids.length;
+      }
+      assert.equal(seen.size, model.size, label + ': enumerated size');
+      for (const [id, want] of model) {
+        const got = seen.get(id);
+        assert.ok(got, label + ': missing id ' + id);
+        assert.equal(got.seller, want.seller, label + ': seller of ' + id);
+        assert.equal(got.price, want.price, label + ': price of ' + id);
+        assert.ok(got.expiresAt > 0n, label + ': expiry of ' + id);
+        const [ds, dp, de, da] = await market.listingDetails(id);
+        assert.deepEqual([ds, dp, da], [want.seller, want.price, true]);
+        assert.equal(de, got.expiresAt, label + ': details expiry of ' + id);
+      }
+    }
+    await checkInvariant('initial');
+    for (let step = 0; step < 300; step++) {
+      const id = allIds[Math.floor(rand() * allIds.length)];
+      const listed = model.get(id);
+      const roll = rand();
+      if (listed && roll < 0.4) {
+        await (await marketAs(actorOf(listed.seller)).cancel(id, OV)).wait();
+        model.delete(id);
+      } else if (listed) {
+        const buyerSigner = buyerFor(listed.seller);
+        await (await marketAs(buyerSigner).buy(id, OV)).wait();
+        owners.set(id, await buyerSigner.getAddress());
+        model.delete(id);
+      } else {
+        const owner = owners.get(id);
+        const price = PRICE + BigInt(Math.floor(rand() * 500)) * 10n ** 18n;
+        await (await marketAs(actorOf(owner)).list(id, price, OV)).wait();
+        model.set(id, { seller: owner, price });
+      }
+      if (step % 50 === 49) await checkInvariant('step ' + (step + 1));
+    }
+    await checkInvariant('final');
+    for (const [id, want] of [...model]) {
+      await (await marketAs(actorOf(want.seller)).cancel(id, OV)).wait();
+    }
+    assert.equal(await market.totalListings(), 0n);
+  });
+
 
   console.log(`\n${passed} tests passed`);
   await server.close();

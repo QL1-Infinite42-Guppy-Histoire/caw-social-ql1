@@ -12,13 +12,61 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { bytecodeSha256, compileMarketplace } from './compile.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const RPC = process.env.QL1_RPC ?? 'https://evm-rpc-ql1.mschihuahua.org';
 const artifact = JSON.parse(
   readFileSync(join(here, 'CawNameMarketplace.json'), 'utf8'),
 );
-const { cawName: CAW_NAME, qCaw: QCAW } = artifact;
+// Independently hardcoded known addresses: the artifact must agree
+// with these, not merely with itself.
+const CAW_NAME = '0x864f08Af11F6DC2c0De42562e4664d4f033D393f';
+const QCAW = '0xd2140E16aDf37194036865E90BbCA1139b739d0D';
+function assertEq(actual, expected, label) {
+  if (actual !== expected) {
+    throw new Error(`${label}: expected ${expected}, got ${actual}`);
+  }
+  const shown = String(actual).length > 80 ? String(actual).slice(0, 77) + '…' : actual;
+  console.log(`assert ok: ${label} = ${shown}`);
+}
+assertEq(artifact.cawName, CAW_NAME, 'artifact cawName');
+assertEq(artifact.qCaw, QCAW, 'artifact qCaw');
+assertEq(artifact.chainId, 766, 'artifact chainId');
+assertEq(artifact.feeBps, 0, 'artifact feeBps');
+assertEq(artifact.evmVersion, 'paris', 'artifact evmVersion');
+
+// Artifact vs deploy-page bytecode.json must be identical.
+const deployArtifact = JSON.parse(
+  readFileSync(join(here, '..', 'docs', 'marketplace-deploy', 'bytecode.json'), 'utf8'),
+);
+assertEq(deployArtifact.bytecode, artifact.bytecode, 'deploy bytecode == artifact bytecode');
+assertEq(deployArtifact.deployedBytecode, artifact.deployedBytecode, 'deploy runtime == artifact runtime');
+
+// Length/hash fields must match the actual bytecode.
+for (const [label, code, len, hash] of [
+  ['creation', artifact.bytecode, artifact.bytecodeLength, artifact.bytecodeSha256],
+  ['runtime', artifact.deployedBytecode, artifact.deployedBytecodeLength, artifact.deployedBytecodeSha256],
+]) {
+  assertEq((code.length - 2) / 2, len, `${label} length`);
+  assertEq(bytecodeSha256(code), hash, `${label} sha256`);
+}
+// Deploy page pin (creation) and viewer pin (runtime) must match.
+const deployHtml = readFileSync(
+  join(here, '..', 'docs', 'marketplace-deploy', 'index.html'), 'utf8');
+assertEq(Number(deployHtml.match(/bytecodeLength:\s*(\d+)/)?.[1]),
+  artifact.bytecodeLength, 'deploy page pinned length');
+assertEq(deployHtml.match(/bytecodeSha256:\s*'([0-9a-f]{64})'/)?.[1],
+  artifact.bytecodeSha256, 'deploy page pinned sha256');
+const viewerJs = readFileSync(join(here, '..', 'docs', 'viewer.js'), 'utf8');
+assertEq(
+  viewerJs.match(/CAW_MARKETPLACE_RUNTIME_SHA256\s*=\s*'([0-9a-f]{64})'/)?.[1],
+  artifact.deployedBytecodeSha256, 'viewer pinned runtime sha256');
+// Recompiling the source must reproduce the artifact exactly.
+const recompiled = compileMarketplace();
+assertEq(recompiled.bytecode, artifact.bytecode, 'recompiled creation bytecode');
+assertEq(recompiled.deployedBytecode, artifact.deployedBytecode, 'recompiled runtime bytecode');
+assertEq(JSON.stringify(recompiled.abi), JSON.stringify(artifact.abi), 'recompiled ABI');
 
 const SEL = {
   ownerOf: '0x6352211e',
@@ -95,8 +143,10 @@ async function main() {
   console.log(`CawName isApprovedForAll(ownerOf(1), qCAW): ${operator}`);
   console.log(`CawName deposited qCAW of #1 (raw): ${deposited1}`);
 
-  console.log(`qCAW symbol: ${asString(await call(QCAW, SEL.symbol))}`);
-  console.log(`qCAW decimals: ${asUint(await call(QCAW, SEL.decimals))}`);
+  assertEq(asString(await call(QCAW, SEL.symbol)), 'qCAW', 'qCAW symbol');
+  assertEq(Number(asUint(await call(QCAW, SEL.decimals))), 18, 'qCAW decimals');
+  assertEq(asBool(erc721), true, 'CawName ERC-721 interface');
+  assertEq(asBool(erc165), true, 'CawName ERC-165 interface');
   console.log(`qCAW totalSupply (raw): ${asUint(await call(QCAW, SEL.totalSupply))}`);
   console.log(
     `qCAW balanceOf(CawName) (raw): ${asUint(await call(QCAW, SEL.balanceOf + addrWord(CAW_NAME)))}`,

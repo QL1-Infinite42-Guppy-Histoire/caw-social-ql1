@@ -49,6 +49,11 @@ const QCAW = '0xd2140E16aDf37194036865E90BbCA1139b739d0D';
    and buying stay honestly disabled until this is an address. */
 const CAW_MARKETPLACE = '';
 const CAW_MARKETPLACE_DEPLOY_URL = 'marketplace-deploy/';
+/* Audited runtime bytecode of CawNameMarketplace (Paris). Before any
+   marketplace write the viewer fetches eth_getCode at the configured
+   address and refuses to sign unless its SHA-256 matches this pin
+   (contracts/compile.mjs fails the build if the pin drifts). */
+const CAW_MARKETPLACE_RUNTIME_SHA256 = 'e1fdb2d855c5cbc69b5415137138dd2807b636a29115c157eadf5bed5a4f0d04';
 const ACTION_SELECTOR = '0x84e33f2f';
 const CHAIN_ID_HEX = '0x2fe'; // QL1, chain id 766
 
@@ -62,9 +67,13 @@ const SEL = {
   deposit: '0x6170c4b1', withdraw: '0x43387983',
   getApproved: '0x081812fc', isApprovedForAll: '0xe985e9c5',
   marketList: '0x50fd7367', marketCancel: '0x40e58ee5',
+  marketCancelStale: '0xe333b097',
   marketBuy: '0xd96a094a', marketBuyMax: '0xacf391e8',
+  marketBuyMaxMinDeposit: '0xdc5d6bcf',
   marketUpdatePrice: '0x82367b2d', marketListingOf: '0xe3404981',
+  marketListingDetails: '0x3b418004',
   marketGetListings: '0xc4b04518', marketFeeBps: '0x24a9d853',
+  marketCawName: '0xaaa8bc6e', marketQcaw: '0x5633e9be',
 };
 
 /* v36 (M14): twenty languages — the Android app's set. en + ja
@@ -428,7 +437,7 @@ const T_EMBEDDED = {
     marketLoadFail: 'Could not read the marketplace. Please try again.',
     marketOwner: 'Owner', marketDeposit: 'qCAW inside the name', marketPrice: 'Price',
     marketNotListed: 'Not listed', marketList: 'List', marketCancel: 'Cancel listing',
-    marketBuy: 'Buy', marketUpdatePrice: 'Change price', marketPricePh: 'Price in qCAW',
+    marketBuy: 'Buy', marketUpdatePrice: 'Change price', marketPricePh: 'Price in qCAW (decimals allowed)',
     marketNeedWallet: 'Unlock the posting wallet to list or buy a name.',
     marketWarnDeposit: 'Any qCAW deposited inside this name moves to the buyer with the name.',
     marketApproveNft: 'Approving this name for the marketplace…',
@@ -440,6 +449,16 @@ const T_EMBEDDED = {
     marketBadPrice: 'Enter a price above zero.', marketStale: 'This listing changed. The list has been refreshed.',
     marketMore: 'Show more', marketReload: 'Reload', marketFeeFree: 'Marketplace fee: free',
     marketSeller: 'Seller', marketLength: 'Length', marketId: 'ID',
+    marketExpires: 'Expires {date}', marketExpiredListing: 'Listing expired',
+    marketStaleListing: 'Listing no longer buyable',
+    marketRemoveStale: 'Remove stale listing',
+    marketConfirmRemoveStale: 'Remove the stale listing for @{name}?',
+    marketDoneRemoveStale: 'Stale listing removed.',
+    marketConfigBad: 'The marketplace contract check failed, so nothing was sent. Please try again later.',
+    marketEffectivePrice: 'Effective price (price − deposited qCAW)',
+    marketWarnPriceBelowDeposit: 'Warning: the price is below the qCAW deposited inside this name.',
+    marketWarnNoDepositWhileListed: 'Do not deposit qCAW into a listed name: it would move to the buyer with the name. Listings expire after 30 days; changing the price extends them.',
+    marketWarnCawNameOwner: 'Note: the CawName contract owner can change its minter/actions/metadata settings and whether deposits/withdrawals are enabled, and the deposited amount can change (rewards/spending) before purchase.',
     likedBy: 'Liked by', sharedBy: 'Recawed by',
     shareLabel: 'Share',
     depostLbl: 'Put in / take out',
@@ -850,7 +869,7 @@ const T_EMBEDDED = {
     marketLoadFail: '売買の情報を読み取れませんでした。もう一度お試しください。',
     marketOwner: '持ち主', marketDeposit: '名前の中のqCAW', marketPrice: '価格',
     marketNotListed: '出品されていません', marketList: '出品する', marketCancel: '出品を取り消す',
-    marketBuy: '購入する', marketUpdatePrice: '価格を変える', marketPricePh: '価格（qCAW）',
+    marketBuy: '購入する', marketUpdatePrice: '価格を変える', marketPricePh: '価格（qCAW、小数可）',
     marketNeedWallet: '出品や購入には、投稿用ウォレットを開いてください。',
     marketWarnDeposit: 'この名前の中に預けられたqCAWは、名前と一緒に買い手へ移ります。',
     marketApproveNft: 'この名前の売買を許可しています…',
@@ -862,6 +881,16 @@ const T_EMBEDDED = {
     marketBadPrice: '0より大きい価格を入れてください。', marketStale: '出品の状態が変わりました。一覧を更新しました。',
     marketMore: 'もっと見る', marketReload: '再読み込み', marketFeeFree: '手数料：無料',
     marketSeller: '売り手', marketLength: '文字数', marketId: 'ID',
+    marketExpires: '期限 {date}', marketExpiredListing: '出品期限切れ',
+    marketStaleListing: 'この出品は購入できません',
+    marketRemoveStale: '古い出品を取り消す',
+    marketConfirmRemoveStale: '@{name}の古い出品を取り消しますか？',
+    marketDoneRemoveStale: '古い出品を取り消しました。',
+    marketConfigBad: '売買の契約の確認に失敗したため、送信していません。時間をおいて試してください。',
+    marketEffectivePrice: '実質価格（価格−名前の中のqCAW）',
+    marketWarnPriceBelowDeposit: '注意：価格が、名前の中に預けられたqCAWより安くなっています。',
+    marketWarnNoDepositWhileListed: '出品中の名前へqCAWを預けないでください。買い手へ一緒に移ります。出品の期限は30日で、価格変更で延びます。',
+    marketWarnCawNameOwner: '注意：CawName契約の所有者は、発行・アクション・表示情報の設定や、預け入れ・引き出しの可否を変更できます。預けられた金額も購入前に報酬や消費で変わることがあります。',
     likedBy: 'いいねした人', sharedBy: 'Recaw した人',
     shareLabel: '共有',
     depostLbl: '入れる／出す',
@@ -996,6 +1025,26 @@ function fmtQcaw(wei) {
   const whole = s.slice(0, -18).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const frac = s.slice(-18).replace(/0+$/, '');
   return frac ? whole + '.' + frac.slice(0, 6) : whole;
+}
+/* Exact qCAW amount: every fractional digit, never truncated. Used
+   for deposited balances and final confirmations. */
+function fmtQcawExact(wei) {
+  const v = BigInt(wei);
+  const neg = v < 0n;
+  const s = (neg ? -v : v).toString().padStart(19, '0');
+  const whole = s.slice(0, -18).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const frac = s.slice(-18).replace(/0+$/, '');
+  return (neg ? '-' : '') + (frac ? whole + '.' + frac : whole);
+}
+/* Listing-row price display: integer part only, with a '+' marker
+   when a nonzero fractional part exists (1.5 -> "1+", 0.5 -> "0+"),
+   so a fractional price is never shown as a plain integer or 0.
+   The exact raw amount is unchanged and shown in confirmation. */
+function fmtQcawPrice(wei) {
+  const v = BigInt(wei);
+  const whole = (v / 1000000000000000000n).toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return v % 1000000000000000000n !== 0n ? whole + '+' : whole;
 }
 
 /* ---------- read-only RPC ---------- */
@@ -2419,13 +2468,14 @@ function marketFilterSort(rows, opts) {
     return true;
   });
   const byAlpha = (a, b) => marketNameCompare(a, b);
+  let cmp = byAlpha;
   if (o.sort === 'length') {
-    out.sort((a, b) => Array.from(a.name).length - Array.from(b.name).length || byAlpha(a, b));
+    cmp = (a, b) => Array.from(a.name).length - Array.from(b.name).length || byAlpha(a, b);
   } else if (o.sort === 'newest') {
-    out.sort((a, b) => Number(b.id) - Number(a.id));
+    cmp = (a, b) => Number(b.id) - Number(a.id);
   } else if (o.sort === 'price-low' || o.sort === 'price-high') {
     const dir = o.sort === 'price-low' ? 1 : -1;
-    out.sort((a, b) => {
+    cmp = (a, b) => {
       const ap = a.price == null ? null : BigInt(a.price);
       const bp = b.price == null ? null : BigInt(b.price);
       if (ap === null && bp === null) return byAlpha(a, b);
@@ -2434,9 +2484,18 @@ function marketFilterSort(rows, opts) {
       if (ap < bp) return -dir;
       if (ap > bp) return dir;
       return byAlpha(a, b);
-    });
+    };
+  }
+  if (q) {
+    /* Search relevance first within the chosen sort:
+       exact match > prefix > substring. */
+    const rank = r => {
+      const n = String(r.name).toLowerCase();
+      return n === q ? 0 : n.startsWith(q) ? 1 : 2;
+    };
+    out.sort((a, b) => rank(a) - rank(b) || cmp(a, b));
   } else {
-    out.sort(byAlpha);
+    out.sort(cmp);
   }
   return out;
 }
@@ -2445,9 +2504,17 @@ function decodeMarketListingOf(hex) {
   if (h.length < 192) return { seller: null, price: 0n, active: false };
   return { seller: addrAt(h, 0), price: uAt(h, 32), active: uAt(h, 64) !== 0n };
 }
+function decodeMarketListingDetails(hex) {
+  const h = strip(hex);
+  if (h.length < 256) return { seller: null, price: 0n, expiresAt: 0n, active: false };
+  return {
+    seller: addrAt(h, 0), price: uAt(h, 32),
+    expiresAt: uAt(h, 64), active: uAt(h, 96) !== 0n,
+  };
+}
 function decodeMarketListings(hex) {
   const h = strip(hex);
-  if (h.length < 192) return [];
+  if (h.length < 256) return [];
   const readArray = off => {
     const n = Number(uAt(h, off));
     const vals = [];
@@ -2460,12 +2527,19 @@ function decodeMarketListings(hex) {
   const sellers = [];
   for (let i = 0; i < sellerCount; i++) sellers.push(addrAt(h, sellersOff + 32 + i * 32));
   const prices = readArray(Number(uAt(h, 64)));
-  return ids.map((id, i) => ({ id: Number(id), seller: sellers[i] || null, price: prices[i] || 0n }));
+  const expiresAts = readArray(Number(uAt(h, 96)));
+  return ids.map((id, i) => ({
+    id: Number(id), seller: sellers[i] || null,
+    price: prices[i] || 0n, expiresAt: expiresAts[i] || 0n,
+  }));
 }
 const buildMarketListCalldata = (tokenId, price) => SEL.marketList + word(tokenId) + word(price);
 const buildMarketCancelCalldata = tokenId => SEL.marketCancel + word(tokenId);
+const buildMarketCancelStaleCalldata = tokenId => SEL.marketCancelStale + word(tokenId);
 const buildMarketBuyCalldata = tokenId => SEL.marketBuy + word(tokenId);
 const buildMarketBuyMaxCalldata = (tokenId, maxPrice) => SEL.marketBuyMax + word(tokenId) + word(maxPrice);
+const buildMarketBuyMaxMinDepositCalldata = (tokenId, maxPrice, minDeposit) =>
+  SEL.marketBuyMaxMinDeposit + word(tokenId) + word(maxPrice) + word(minDeposit);
 const buildMarketUpdatePriceCalldata = (tokenId, price) => SEL.marketUpdatePrice + word(tokenId) + word(price);
 const buildNftApproveCalldata = (spender, tokenId) => SEL.approve + encAddr(spender) + word(tokenId);
 
@@ -10208,7 +10282,58 @@ async function marketFetchListings() {
     offset += rows.length;
     if (offset > 100000) break;
   }
+  await marketVerifyListings(map);
   return map;
+}
+/* A listing record is not necessarily buyable: it may be expired, the
+   seller may have transferred the name away, or approval may be gone.
+   Verify every listed row in batched RPC (owner + per-token approval
+   + operator approval) and mark buyable/stale; listed-only, price
+   sort, and buy actions only ever use buyable rows. Unverifiable rows
+   are treated as stale (never shown as buyable). */
+async function marketVerifyListings(map) {
+  const nowSec = BigInt(Math.floor(Date.now() / 1000));
+  const rows = [...map.values()];
+  for (const r of rows) {
+    r.owner = null; r.approved = false;
+    r.expired = !(r.expiresAt > nowSec);
+    r.buyable = false; r.stale = true;
+  }
+  for (let i = 0; i < rows.length; i += 100) {
+    const chunk = rows.slice(i, i + 100);
+    const reqs = [];
+    for (const r of chunk) {
+      reqs.push({ jsonrpc: '2.0', id: 'mown-' + r.id, method: 'eth_call',
+        params: [{ to: CAW_NAME, data: SEL.ownerOf + word(r.id) }, 'latest'] });
+      reqs.push({ jsonrpc: '2.0', id: 'mapp-' + r.id, method: 'eth_call',
+        params: [{ to: CAW_NAME, data: SEL.getApproved + word(r.id) }, 'latest'] });
+      reqs.push({ jsonrpc: '2.0', id: 'mall-' + r.id, method: 'eth_call',
+        params: [{ to: CAW_NAME, data: SEL.isApprovedForAll +
+          encAddr(r.seller) + encAddr(CAW_MARKETPLACE) }, 'latest'] });
+    }
+    try {
+      const res = await fetchTimeout(RPC, {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(reqs),
+      });
+      const j = await res.json();
+      if (!Array.isArray(j)) continue;
+      const byId = new Map(j.map(x => [String(x.id), x]));
+      for (const r of chunk) {
+        const own = byId.get('mown-' + r.id);
+        const app = byId.get('mapp-' + r.id);
+        const all = byId.get('mall-' + r.id);
+        r.owner = own && own.result ? decAddrRet(own.result) : null;
+        const perToken = app && app.result ? decAddrRet(app.result) : null;
+        const operator = !!(all && all.result && decUintRet(all.result) !== 0n);
+        r.approved = operator ||
+          !!(perToken && perToken.toLowerCase() === CAW_MARKETPLACE.toLowerCase());
+        r.buyable = !r.expired && !!r.owner && !!r.seller &&
+          r.owner.toLowerCase() === r.seller.toLowerCase() && r.approved;
+        r.stale = !r.buyable;
+      }
+    } catch (e) { /* rows stay stale/unverifiable */ }
+  }
 }
 async function marketRefreshListings() {
   if (!marketConfigured()) {
@@ -10233,9 +10358,14 @@ function marketRows() {
     if (!name) continue;
     const listing = marketState.listings.get(id) || null;
     rows.push({
-      id, name,
-      price: listing ? listing.price : null,
+      id, name, listing,
+      /* price drives price sort: only buyable listings have one */
+      price: listing && listing.buyable ? listing.price : null,
       seller: listing ? listing.seller : null,
+      expiresAt: listing ? listing.expiresAt : null,
+      buyable: !!(listing && listing.buyable),
+      stale: !!(listing && listing.stale),
+      expired: !!(listing && listing.expired),
     });
   }
   return rows;
@@ -10247,7 +10377,8 @@ function marketFilteredRows() {
     length: marketState.length,
     scope: marketState.scope,
     sort: marketState.sort,
-    listedIds: new Set(marketState.listings.keys()),
+    listedIds: new Set([...marketState.listings.values()]
+      .filter(l => l.buyable).map(l => Number(l.id))),
     mineIds,
   });
 }
@@ -10377,11 +10508,26 @@ function renderMarketResults() {
   box.querySelectorAll('[data-market-buy]').forEach(b => {
     b.onclick = () => marketStartAction('buy', Number(b.getAttribute('data-market-buy')));
   });
+  box.querySelectorAll('[data-market-cancel-stale]').forEach(b => {
+    b.onclick = () => marketStartAction('cancelStale', Number(b.getAttribute('data-market-cancel-stale')));
+  });
   marketFetchDetails(visible.map(r => r.id));
+}
+function marketExpiryText(r) {
+  if (!r.listing) return '';
+  if (r.expired) return T.marketExpiredListing;
+  const expMs = Number(r.expiresAt) * 1000;
+  const date = new Date(expMs).toLocaleString();
+  const remainMs = expMs - Date.now();
+  const days = Math.floor(remainMs / 86400000);
+  const hours = Math.floor((remainMs % 86400000) / 3600000);
+  return T.marketExpires.replace('{date}', date) +
+    ' (' + days + 'd ' + hours + 'h)';
 }
 function marketRowHtml(r) {
   const detail = marketState.details.get(r.id) || null;
-  const owner = detail && detail.owner ? detail.owner : null;
+  const owner = (detail && detail.owner) ||
+    (r.listing && r.listing.owner) || null;
   const deposit = detail && detail.deposit != null ? detail.deposit : null;
   const me = pwSession ? pwSession.address.toLowerCase() : null;
   const mine = !!(me && ((owner && owner.toLowerCase() === me) ||
@@ -10391,27 +10537,38 @@ function marketRowHtml(r) {
   let action = '';
   if (marketConfigured()) {
     if (!pwSession) {
-      if (r.price != null) {
+      if (r.buyable) {
         action = '<a class="chip" href="' + pageFile + '?wallet=1&next=market">' +
           esc(T.ntOpenWallet) + '</a>';
       }
-    } else if (sellerMine) {
+    } else if (sellerMine && mine) {
+      /* Own live/expired/revoked listing: reprice (extends expiry and
+         re-approves) or cancel. */
       action =
         '<div class="market-action">' +
         '<input id="market-price-' + r.id + '" inputmode="decimal" autocomplete="off" ' +
           'placeholder="' + esc(T.marketPricePh) + '" value="' +
-          esc(rawToInputStr(r.price, 18)) + '">' +
+          esc(rawToInputStr(r.listing.price, 18)) + '">' +
         '<button type="button" data-market-update="' + r.id + '">' + esc(T.marketUpdatePrice) + '</button>' +
         '<button type="button" class="ghost" data-market-cancel="' + r.id + '">' + esc(T.marketCancel) + '</button>' +
         '</div>';
-    } else if (mine && r.price == null) {
+    } else if (sellerMine) {
+      /* Seller transferred the name away: still allowed to cancel. */
+      action = '<button type="button" class="ghost" data-market-cancel="' + r.id + '">' +
+        esc(T.marketCancel) + '</button>';
+    } else if (mine && !r.listing) {
       action =
         '<div class="market-action">' +
         '<input id="market-price-' + r.id + '" inputmode="decimal" autocomplete="off" ' +
           'placeholder="' + esc(T.marketPricePh) + '">' +
         '<button type="button" data-market-list="' + r.id + '">' + esc(T.marketList) + '</button>' +
         '</div>';
-    } else if (r.price != null && !mine) {
+    } else if (r.stale) {
+      /* Current owner (blocked from listing by the stale record) or
+         anyone else: permissionless stale cleanup. */
+      action = '<button type="button" class="ghost" data-market-cancel-stale="' + r.id + '">' +
+        esc(T.marketRemoveStale) + '</button>';
+    } else if (r.buyable && !mine) {
       action = '<button type="button" data-market-buy="' + r.id + '">' + esc(T.marketBuy) + '</button>';
     }
   }
@@ -10422,14 +10579,18 @@ function marketRowHtml(r) {
     '<div class="small">' + esc(T.marketOwner) + ': ' +
       (owner ? esc(shortAddr(owner)) : '…') + '</div>' +
     '<div class="small">' + esc(T.marketDeposit) + ': ' +
-      (deposit == null ? '…' : esc(fmtQcaw(deposit)) + ' qCAW') + '</div>' +
+      (deposit == null ? '…' : esc(fmtQcawExact(deposit)) + ' qCAW') + '</div>' +
     (r.seller
-      ? '<div class="small">' + esc(T.marketSeller) + ': ' + esc(shortAddr(r.seller)) + '</div>'
+      ? '<div class="small">' + esc(T.marketSeller) + ': ' + esc(shortAddr(r.seller)) + '</div>' +
+        '<div class="small">' + esc(marketExpiryText(r)) + '</div>'
       : '') +
     '</div>' +
     '<div class="market-side">' +
-    (r.price != null
-      ? '<div class="market-price">' + esc(fmtQcaw(r.price)) + ' qCAW</div>'
+    (r.listing
+      ? '<div class="market-price">' + esc(fmtQcawPrice(r.listing.price)) + ' qCAW</div>' +
+        (r.stale
+          ? '<div class="small">' + esc(r.expired ? T.marketExpiredListing : T.marketStaleListing) + '</div>'
+          : '')
       : '<div class="small">' + esc(T.marketNotListed) + '</div>') +
     action +
     '</div></article>';
@@ -10476,11 +10637,60 @@ async function marketFetchDetails(ids) {
 }
 async function marketFreshState(id) {
   const [owner, deposit, listingHex] = await Promise.all([
-    readAddr(CAW_NAME, SEL.ownerOf + word(id)),
+    readAddr(CAW_NAME, SEL.ownerOf + word(id)).catch(() => null),
     readUint(CAW_NAME, SEL.cawBalanceOf + word(id)).catch(() => null),
-    ethCall(CAW_MARKETPLACE, SEL.marketListingOf + word(id)),
+    ethCall(CAW_MARKETPLACE, SEL.marketListingDetails + word(id)),
   ]);
-  return { owner, deposit, listing: decodeMarketListingOf(listingHex) };
+  const listing = decodeMarketListingDetails(listingHex);
+  let approved = false;
+  if (listing.active && listing.seller) {
+    const [perToken, operator] = await Promise.all([
+      readAddr(CAW_NAME, SEL.getApproved + word(id)).catch(() => null),
+      readUint(CAW_NAME, SEL.isApprovedForAll +
+        encAddr(listing.seller) + encAddr(CAW_MARKETPLACE))
+        .then(v => v !== 0n).catch(() => false),
+    ]);
+    approved = operator ||
+      !!(perToken && perToken.toLowerCase() === CAW_MARKETPLACE.toLowerCase());
+  }
+  const expired = listing.active &&
+    !(listing.expiresAt > BigInt(Math.floor(Date.now() / 1000)));
+  const buyable = listing.active && !expired && !!owner && !!listing.seller &&
+    owner.toLowerCase() === listing.seller.toLowerCase() && approved;
+  return {
+    owner, deposit, listing, approved, expired, buyable,
+    stale: listing.active && !buyable,
+  };
+}
+/* Before any marketplace write, verify the configured contract really
+   is the audited one: feeBps() == 0, CAW_NAME()/QCAW() constants, and
+   runtime bytecode SHA-256 equals the pinned audited hash. */
+async function marketVerifyMarketplace() {
+  if (!marketConfigured()) throw new Error(T.marketConfigBad);
+  const [fee, cawName, qcaw, code] = await Promise.all([
+    readUint(CAW_MARKETPLACE, SEL.marketFeeBps),
+    readAddr(CAW_MARKETPLACE, SEL.marketCawName),
+    readAddr(CAW_MARKETPLACE, SEL.marketQcaw),
+    rpc('eth_getCode', [CAW_MARKETPLACE, 'latest']),
+  ]);
+  if (fee !== 0n ||
+      !cawName || cawName.toLowerCase() !== CAW_NAME.toLowerCase() ||
+      !qcaw || qcaw.toLowerCase() !== QCAW.toLowerCase() ||
+      typeof code !== 'string' || code === '0x') {
+    throw new Error(T.marketConfigBad);
+  }
+  if (!window.crypto || !crypto.subtle) throw new Error(T.marketConfigBad);
+  const hex = code.replace(/^0x/, '');
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i++) {
+    bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  const hash = [...new Uint8Array(digest)]
+    .map(b => b.toString(16).padStart(2, '0')).join('');
+  if (hash !== CAW_MARKETPLACE_RUNTIME_SHA256) {
+    throw new Error(T.marketConfigBad);
+  }
 }
 async function marketEnsureNftApproval(id, setStatus) {
   const me = pwSession.address;
@@ -10501,8 +10711,11 @@ async function marketAfterTx(id) {
   marketState.details.delete(id);
   await marketRefreshListings();
   try { await pwLoadNames(); } catch (e) {}
+  /* Owned/selected name refresh after buy/sell: pwLoadNames drops a
+     sold acting name and picks the next owned one. */
   syncChrome();
   renderComposer();
+  if (typeof renderPw === 'function') renderPw();
   renderMarketResults();
 }
 async function marketStartAction(kind, id) {
@@ -10525,10 +10738,13 @@ async function marketStartAction(kind, id) {
   marketState.busy = true;
   let fresh;
   try {
+    await marketVerifyMarketplace();
     fresh = await marketFreshState(id);
   } catch (e) {
     marketState.busy = false;
-    marketSetStatus('<span class="err">' + esc(T.marketLoadFail) + '</span>' + errDetailHtml(e));
+    marketSetStatus('<span class="err">' +
+      esc(e && e.message === T.marketConfigBad ? T.marketConfigBad : T.marketLoadFail) +
+      '</span>' + errDetailHtml(e));
     return;
   }
   const me = pwSession.address.toLowerCase();
@@ -10540,37 +10756,72 @@ async function marketStartAction(kind, id) {
   };
   if (kind === 'list') {
     if (!fresh.owner || fresh.owner.toLowerCase() !== me || listing.active) return stale();
-  } else if (kind === 'update' || kind === 'cancel') {
+  } else if (kind === 'update') {
     if (!listing.active || !listing.seller || listing.seller.toLowerCase() !== me ||
         !fresh.owner || fresh.owner.toLowerCase() !== me) return stale();
+  } else if (kind === 'cancel') {
+    /* Seller (even after transferring away) or current owner. */
+    if (!listing.active || !listing.seller ||
+        (listing.seller.toLowerCase() !== me &&
+         (!fresh.owner || fresh.owner.toLowerCase() !== me))) return stale();
+  } else if (kind === 'cancelStale') {
+    if (!fresh.stale) return stale();
   } else if (kind === 'buy') {
-    if (!listing.active || !listing.seller || listing.seller.toLowerCase() === me ||
-        !fresh.owner || fresh.owner.toLowerCase() !== listing.seller.toLowerCase()) return stale();
+    if (!fresh.buyable || listing.seller.toLowerCase() === me) return stale();
     price = listing.price;
   }
   const titleKey = kind === 'list' ? 'marketConfirmList'
     : kind === 'cancel' ? 'marketConfirmCancel'
+    : kind === 'cancelStale' ? 'marketConfirmRemoveStale'
     : kind === 'buy' ? 'marketConfirmBuy' : 'marketConfirmUpdate';
   const doneKey = kind === 'list' ? 'marketDoneList'
     : kind === 'cancel' ? 'marketDoneCancel'
+    : kind === 'cancelStale' ? 'marketDoneRemoveStale'
     : kind === 'buy' ? 'marketDoneBuy' : 'marketDoneUpdate';
+  const shownPrice = price == null ? listing.price : price;
+  const deposit = fresh.deposit;
   const lines = [
     [T.marketId, '#' + id],
-    [T.marketPrice, fmtQcaw(price == null ? listing.price : price) + ' qCAW'],
-    [T.marketDeposit, fresh.deposit == null ? '—' : fmtQcaw(fresh.deposit) + ' qCAW'],
-    [T.marketFeeFree, '0 qCAW'],
+    /* Confirmation always shows the exact amount, fractional part
+       included, even though listing rows show integer part + '+'. */
+    [T.marketPrice, fmtQcawExact(shownPrice) + ' qCAW'],
+    [T.marketDeposit, deposit == null ? '—' : fmtQcawExact(deposit) + ' qCAW'],
   ];
+  if (deposit != null && kind !== 'cancel' && kind !== 'cancelStale') {
+    lines.push([T.marketEffectivePrice,
+      fmtQcawExact(shownPrice - deposit) + ' qCAW']);
+  }
+  if (kind === 'list' || kind === 'update') {
+    lines.push([T.marketExpires.replace('{date}', '').trim(),
+      new Date(Date.now() + 30 * 86400000).toLocaleString()]);
+  } else if (listing.active) {
+    lines.push([T.marketExpires.replace('{date}', '').trim(),
+      new Date(Number(listing.expiresAt) * 1000).toLocaleString()]);
+  }
+  lines.push([T.marketFeeFree, '0 qCAW']);
   if (kind === 'buy') lines.push([T.marketSeller, shortAddr(listing.seller)]);
+  const warnings = [];
+  if (kind === 'list' || kind === 'update') warnings.push(T.marketWarnNoDepositWhileListed);
+  warnings.push(T.marketWarnDeposit);
+  warnings.push(T.marketWarnCawNameOwner);
+  if (deposit != null && shownPrice < deposit &&
+      (kind === 'buy' || kind === 'list' || kind === 'update')) {
+    warnings.push(T.marketWarnPriceBelowDeposit);
+  }
+  const minDeposit = kind === 'buy' && deposit != null ? deposit : 0n;
   openConfirmPanel({
     title: T[titleKey].replace('{name}', name),
     lines,
-    statusHtml: '<span class="warn">' + esc(T.marketWarnDeposit) + '</span>',
+    statusHtml: warnings.map(w =>
+      '<span class="warn">' + esc(w) + '</span>').join('<br>'),
     signLabel: kind === 'list' ? T.marketList
       : kind === 'cancel' ? T.marketCancel
+      : kind === 'cancelStale' ? T.marketRemoveStale
       : kind === 'buy' ? T.marketBuy : T.marketUpdatePrice,
     doneText: T[doneKey],
     onSign: async setStatus => {
       try {
+        await marketVerifyMarketplace();
         const now = await marketFreshState(id);
         if (kind === 'list') {
           if (!now.owner || now.owner.toLowerCase() !== me || now.listing.active) {
@@ -10596,17 +10847,26 @@ async function marketStartAction(kind, id) {
           });
         } else if (kind === 'cancel') {
           if (!now.listing.active || !now.listing.seller ||
-              now.listing.seller.toLowerCase() !== me) throw new Error(T.marketStale);
+              (now.listing.seller.toLowerCase() !== me &&
+               (!now.owner || now.owner.toLowerCase() !== me))) {
+            throw new Error(T.marketStale);
+          }
           await sendLocalTx(pwSession.keyBytes, {
             to: CAW_MARKETPLACE,
             data: buildMarketCancelCalldata(id),
             gasFallback: 160000,
           });
+        } else if (kind === 'cancelStale') {
+          if (!now.stale) throw new Error(T.marketStale);
+          await sendLocalTx(pwSession.keyBytes, {
+            to: CAW_MARKETPLACE,
+            data: buildMarketCancelStaleCalldata(id),
+            gasFallback: 160000,
+          });
         } else if (kind === 'buy') {
-          if (!now.listing.active || !now.listing.seller ||
-              now.listing.seller.toLowerCase() === me ||
+          if (!now.buyable || now.listing.seller.toLowerCase() === me ||
               now.listing.price !== price ||
-              !now.owner || now.owner.toLowerCase() !== now.listing.seller.toLowerCase()) {
+              now.deposit == null || now.deposit < minDeposit) {
             throw new Error(T.marketStale);
           }
           const [bal, allow, qom] = await Promise.all([
@@ -10627,8 +10887,8 @@ async function marketStartAction(kind, id) {
           setStatus('<span class="small">' + esc(T.actSending) + '</span>');
           await sendLocalTx(pwSession.keyBytes, {
             to: CAW_MARKETPLACE,
-            data: buildMarketBuyMaxCalldata(id, price),
-            gasFallback: 300000,
+            data: buildMarketBuyMaxMinDepositCalldata(id, price, minDeposit),
+            gasFallback: 320000,
           });
         }
       } finally {
@@ -11175,11 +11435,15 @@ if (typeof module !== 'undefined' && module.exports) {
     hasSuperRecaw, mbCursor, pendingSrcBurnFor, recordSrcBurn, clearSrcBurn,
     ntClassify, mbEventsFor, mbEventRecord, MB_EVENTS_KEY,
     truncateToPostBytes,
-    CAW_MARKETPLACE, marketNameCompare, marketFilterSort,
-    decodeMarketListingOf, decodeMarketListings,
+    CAW_MARKETPLACE, CAW_MARKETPLACE_RUNTIME_SHA256,
+    marketNameCompare, marketFilterSort,
+    decodeMarketListingOf, decodeMarketListingDetails, decodeMarketListings,
     buildMarketListCalldata, buildMarketCancelCalldata,
+    buildMarketCancelStaleCalldata,
     buildMarketBuyCalldata, buildMarketBuyMaxCalldata,
+    buildMarketBuyMaxMinDepositCalldata,
     buildMarketUpdatePriceCalldata, buildNftApproveCalldata,
+    fmtQcawExact, fmtQcawPrice,
     pendingAuthorPayFor, recordAuthorPay, clearAuthorPay, authorPayAmountFor,
     SEL, CAW_NAME, CAW_ACTIONS, MINTER, QCAW, CHAIN_ID_HEX, word,
   };

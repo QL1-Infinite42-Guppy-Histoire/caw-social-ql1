@@ -428,8 +428,8 @@ console.log('— v9: linkify + relative time —');
 }
 
 console.log('— v25: version guards (v10 checks, updated values) —');
-ok(enHtml.includes('?v=51') && jaHtml.includes('?v=51'), 'shells reference ?v=51 assets');
-ok(swSrc.includes("caw-view-v51"), 'sw.js cache name is caw-view-v51');
+ok(enHtml.includes('?v=52') && jaHtml.includes('?v=52'), 'shells reference ?v=52 assets');
+ok(swSrc.includes("caw-view-v52"), 'sw.js cache name is caw-view-v52');
 ok(enHtml.includes('rel="preconnect"') && jaHtml.includes('rel="preconnect"'), 'shells preconnect to the RPC + explorer API hosts');
 ok(enHtml.includes('og:title') && jaHtml.includes('og:title'), 'shells carry OGP meta tags');
 
@@ -1156,20 +1156,56 @@ console.log('— v51: CAWname market/search, ETH⇔QL1 development notice, own-p
   const listing = V.decodeMarketListingOf(listingHex);
   ok(listing.seller === '0x1111111111111111111111111111111111111111' && listing.price === 123n && listing.active,
     'market listingOf decoding works');
-  const listingsHex = '0x' + word51(96n) + word51(192n) + word51(288n) +
+  const listingsHex = '0x' + word51(128n) + word51(224n) + word51(320n) + word51(416n) +
     word51(2n) + word51(7n) + word51(9n) +
     word51(2n) + addrWord51('0x1111111111111111111111111111111111111111') +
       addrWord51('0x2222222222222222222222222222222222222222') +
-    word51(2n) + word51(100n) + word51(200n);
+    word51(2n) + word51(100n) + word51(200n) +
+    word51(2n) + word51(1700000000n) + word51(1702592000n);
   const listings = V.decodeMarketListings(listingsHex);
-  ok(listings.length === 2 && listings[0].id === 7 && listings[1].price === 200n,
-    'market getListings decoding works');
+  ok(listings.length === 2 && listings[0].id === 7 && listings[1].price === 200n &&
+     listings[0].expiresAt === 1700000000n && listings[1].expiresAt === 1702592000n,
+    'market getListings decoding works (with expiresAts)');
+  const detailsHex = '0x' + addrWord51('0x1111111111111111111111111111111111111111') +
+    word51(123n) + word51(1700000000n) + word51(1n);
+  const details = V.decodeMarketListingDetails(detailsHex);
+  ok(details.seller === '0x1111111111111111111111111111111111111111' &&
+     details.price === 123n && details.expiresAt === 1700000000n && details.active,
+    'market listingDetails decoding works');
+  ok(V.fmtQcawPrice(1500000000000000000n) === '1+' &&
+     V.fmtQcawPrice(500000000000000000n) === '0+' &&
+     V.fmtQcawPrice(2000000000000000000n) === '2' &&
+     V.fmtQcawPrice(1234567000000000000000n) === '1,234+' &&
+     V.fmtQcawPrice(0n) === '0',
+    'market row price display is integer part plus + for fractions, never plain 0');
+  ok(V.fmtQcawExact(1500000000000000001n) === '1.500000000000000001' &&
+     V.fmtQcawExact(1234567890123456789n) === '1.234567890123456789' &&
+     V.fmtQcawExact(-500000000000000000n) === '-0.5',
+    'exact qCAW display keeps every fractional digit');
+  const rankRows = [
+    { id: 1, name: 'xabc', price: null }, { id: 2, name: 'abcd', price: null },
+    { id: 3, name: 'abc', price: null }, { id: 4, name: 'zabc', price: null },
+  ];
+  ok(V.marketFilterSort(rankRows, { query: 'abc' }).map(r => r.id).join(',') === '3,2,1,4',
+    'market search ranking is exact > prefix > substring');
+  ok(V.marketFilterSort(rankRows, { query: 'abc', sort: 'newest' }).map(r => r.id).join(',') === '3,2,4,1',
+    'market search ranking applies within the chosen sort');
   ok(V.buildMarketListCalldata(7, 100n).startsWith(V.SEL.marketList) &&
      V.buildMarketCancelCalldata(7).startsWith(V.SEL.marketCancel) &&
+     V.buildMarketCancelStaleCalldata(7).startsWith(V.SEL.marketCancelStale) &&
      V.buildMarketBuyCalldata(7).startsWith(V.SEL.marketBuy) &&
      V.buildMarketBuyMaxCalldata(7, 100n).startsWith(V.SEL.marketBuyMax) &&
-     V.buildMarketUpdatePriceCalldata(7, 100n).startsWith(V.SEL.marketUpdatePrice),
+     V.buildMarketBuyMaxMinDepositCalldata(7, 100n, 50n).startsWith(V.SEL.marketBuyMaxMinDeposit) &&
+     V.buildMarketUpdatePriceCalldata(7, 100n).startsWith(V.SEL.marketUpdatePrice) &&
+     V.SEL.marketCancelStale === '0xe333b097' &&
+     V.SEL.marketBuyMaxMinDeposit === '0xdc5d6bcf' &&
+     V.SEL.marketListingDetails === '0x3b418004',
     'market calldata uses the fixed web/app ABI selectors');
+  ok(/^[0-9a-f]{64}$/.test(V.CAW_MARKETPLACE_RUNTIME_SHA256) &&
+     viewerSrc.includes('marketVerifyMarketplace') &&
+     viewerSrc.includes('SEL.marketFeeBps') &&
+     viewerSrc.includes('eth_getCode'),
+    'market writes verify fee/constants/runtime bytecode hash first');
   ok(viewerSrc.includes('SEL.cawBalanceOf + word(id)') &&
      V.T_EMBEDDED.ja.marketWarnDeposit.includes('買い手へ移ります'),
     'market shows deposited qCAW and warns it moves with the name');
@@ -1393,7 +1429,7 @@ console.log('— v22: BurnHawk + HuntersDEX + the full wallet set —');
   ok((VS.match(/hydrateAttachmentsIn\(/g) || []).length >= 4, 'attachments hydrate in timeline, profile bucket and post detail');
   ok(VS.includes('const filesAtPost = compFiles') && VS.includes('mediaAttach(filesCaw, filesTx, f)'), 'composer snapshots files and uploads after the post lands');
   ok(VS.includes("MEDIA_API + '/v1/profile-media'") && VS.includes("MEDIA_API + '/v1/attach'") && VS.includes("MEDIA_API + '/v1/clear'"), 'uploads go to the signed endpoints');
-  ok(swJs.includes('caw-view-v51'), 'sw cache is caw-view-v51');
+  ok(swJs.includes('caw-view-v52'), 'sw cache is caw-view-v52');
 }
 
 /* ---- v28: plain send out of the posting wallet ----
@@ -3126,7 +3162,7 @@ console.log('— v36: twenty languages + RTL (M14) —');
     const rtl = B.RTL_LANGS.includes(code);
     ok(html.includes('<html lang="' + code + '" dir="' + (rtl ? 'rtl' : 'ltr') + '">'),
       'v36 M14: ' + code + '.html declares lang=' + code + ' dir=' + (rtl ? 'rtl' : 'ltr'));
-    ok(html.includes('viewer.js?v=51') && html.includes('style.css?v=51') && html.includes('__cawViewerBooted'),
+    ok(html.includes('viewer.js?v=52') && html.includes('style.css?v=52') && html.includes('__cawViewerBooted'),
       'v36 M14: ' + code + '.html loads the v51 assets + watchdog');
     ok([...html.matchAll(/data-nav="([^"]+)"/g)].map(m => m[1]).join(',') === enNavSeq,
       'v36 M14: ' + code + '.html nav rows match the en shell, row for row');
@@ -3137,8 +3173,8 @@ console.log('— v36: twenty languages + RTL (M14) —');
     if (rtl) ok(html.includes('>→<') && !html.includes('>←<'), 'v36 M14: ' + code + '.html back arrows point forward (RTL)');
     else ok(html.includes('>←<'), 'v36 M14: ' + code + '.html back arrows point back');
     if (code !== 'en' && code !== 'ja') {
-      const at = html.indexOf('dict-' + code + '.js?v=51');
-      ok(at >= 0 && at < html.indexOf('viewer.js?v=51'),
+      const at = html.indexOf('dict-' + code + '.js?v=52');
+      ok(at >= 0 && at < html.indexOf('viewer.js?v=52'),
         'v36 M14: ' + code + '.html loads its dict before viewer.js');
       ok(!html.includes('var ja ='), 'v36 M14: ' + code + '.html theme script has its labels baked in');
     }
@@ -3166,7 +3202,7 @@ console.log('— v36: twenty languages + RTL (M14) —');
        keys). v42: the web-only keys are translated in
        scripts/l10n-overrides.mjs, so the fallback count is now
        exactly zero and the full key set is translated. */
-    ok(fallbacks.length === 46,
+    ok(fallbacks.length === 55,
       'v51: dict-' + code + ' keeps only the new market/bridge/own-delete keys in English fallback', (enKeys.length - fallbacks.length) + ' translated, ' + fallbacks.length + ' English fallbacks');
     ok(d && enKeys.every(k => tokSet(d[k]).every(t => tokSet(webDicts.en[k]).includes(t))),
       'v36 M14: dict-' + code + ' never demands a placeholder the web does not supply');
@@ -3257,8 +3293,8 @@ console.log('— v37: app-feel batch (feel-audit-v36: Audit A cleanup + Audit B)
     const w = {}; new Function('window', read('../docs/dict-' + code + '.js'))(w);
     ok(w.__CAW_T && DEAD_KEYS.every(k => !(k in w.__CAW_T)), 'v37 A: dict-' + code + ' carries none of the 13 dead keys');
   }
-  ok(Object.keys(web37.en).length === 582 && Object.keys(web37.ja).length === 582,
-    'v51: the tables hold 582 keys after Mirror removal and market/bridge/own-delete additions');
+  ok(Object.keys(web37.en).length === 593 && Object.keys(web37.ja).length === 593,
+    'v52: the tables hold 593 keys after Mirror removal and market/bridge/own-delete additions');
   ok(!css37.includes('#walletArea {') && !css37.includes('button.big-connect {'),
     'v37 A: the dead CSS rules (#walletArea, button.big-connect) are gone');
   ok(!/window\.ethereum|eth_requestAccounts/.test(viewerSrc),
@@ -3591,7 +3627,7 @@ console.log('— v39: persistent hidden-media list (list-hidden) —');
     'v39: the hidden-media list strings exist in EN + JA');
   const appDicts39 = B39.loadAppDicts(fs.readFileSync(new URL('../../caw-social-app/src/i18n.ts', import.meta.url), 'utf8'));
   const map39 = B39.buildMapping(web39, appDicts39);
-  ok(B39.buildDict('es', web39, appDicts39, map39).fallbacks.length === 46,
+  ok(B39.buildDict('es', web39, appDicts39, map39).fallbacks.length === 55,
     'v51: fallback count per dict is the 46 new market/bridge/own-delete keys; older web-only keys remain translated in scripts/l10n-overrides.mjs');
 }
 
@@ -3838,7 +3874,7 @@ console.log('— v42: full translation coverage (l10n overrides) —');
   for (const [code] of B42.LANGS) {
     if (code === 'en' || code === 'ja') continue;
     const { dict, fallbacks } = B42.buildDict(code, web42, app42, map42);
-    ok(fallbacks.length === 46 && Object.keys(dict).length === Object.keys(web42.en).length,
+    ok(fallbacks.length === 55 && Object.keys(dict).length === Object.keys(web42.en).length,
       'v51: dict-' + code + ' has only the 46 new-feature English fallbacks');
     const { fallbacks: shellFb } = B42.buildShell(code, enHtml42, jaHtml42, app42);
     ok(shellFb === 6, 'v51: ' + code + '.html has only the new market/bridge static fallbacks');

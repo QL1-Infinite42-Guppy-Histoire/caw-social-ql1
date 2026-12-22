@@ -17,6 +17,37 @@ contract MockCawName {
     bool public reentryAttempted;
     bool public reentrySucceeded;
 
+    /// @dev 0 = normal, 1 = no-op (returns without moving the token),
+    /// 2 = wrong recipient (token stays with `from`).
+    uint256 public transferMode;
+
+    function setTransferMode(uint256 mode) external {
+        transferMode = mode;
+    }
+
+    function burn(uint256 tokenId) external {
+        require(_owners[tokenId] != address(0), "nonexistent token");
+        delete _tokenApprovals[tokenId];
+        delete _owners[tokenId];
+    }
+
+    mapping(uint256 => uint256) public deposits;
+
+    function setDeposit(uint256 tokenId, uint256 amount) external {
+        deposits[tokenId] = amount;
+    }
+
+    /// @dev Answers the live CawName deposited-balance selector
+    /// 0x532f3a34 the marketplace reads via staticcall.
+    fallback(bytes calldata input) external returns (bytes memory) {
+        require(
+            input.length == 36 && bytes4(input[:4]) == 0x532f3a34,
+            "unknown selector"
+        );
+        uint256 tokenId = abi.decode(input[4:], (uint256));
+        return abi.encode(deposits[tokenId]);
+    }
+
     function mint(address to, uint256 tokenId) external {
         require(_owners[tokenId] == address(0), "already minted");
         _owners[tokenId] = to;
@@ -68,7 +99,10 @@ contract MockCawName {
             "not approved"
         );
         delete _tokenApprovals[tokenId];
-        _owners[tokenId] = to;
+        if (transferMode == 1) {
+            return; // no-op: ownership never changes
+        }
+        _owners[tokenId] = transferMode == 2 ? from : to;
 
         if (reentryTarget != address(0)) {
             address target = reentryTarget;
@@ -88,7 +122,8 @@ contract MockQcaw {
     mapping(address => mapping(address => uint256)) public allowance;
 
     /// @dev 0 = return true, 1 = return false (no movement),
-    /// 2 = move funds but return nothing.
+    /// 2 = move funds but return nothing, 3 = fee-on-transfer (seller
+    /// receives 90%), 4 = no-op returning true (nothing moves).
     uint256 public returnMode;
 
     address public reentryTarget;
@@ -123,11 +158,14 @@ contract MockQcaw {
         if (returnMode == 1) {
             return false;
         }
+        if (returnMode == 4) {
+            return true; // no-op: reports success, moves nothing
+        }
         require(balanceOf[from] >= amount, "insufficient balance");
         require(allowance[from][msg.sender] >= amount, "insufficient allowance");
         allowance[from][msg.sender] -= amount;
         balanceOf[from] -= amount;
-        balanceOf[to] += amount;
+        balanceOf[to] += returnMode == 3 ? (amount * 90) / 100 : amount;
 
         if (reentryTarget != address(0)) {
             address target = reentryTarget;
