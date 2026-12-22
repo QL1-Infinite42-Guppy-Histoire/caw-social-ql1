@@ -95,17 +95,24 @@ contract CawNameMarketplace {
         emit Listed(tokenId, msg.sender, price);
     }
 
-    /// @notice Remove your listing. Works even if the listing has gone stale
-    /// (name transferred away / approval revoked), so sellers can always
-    /// clean up.
+    /// @notice Remove a listing. The listing seller can always cancel, even
+    /// if the listing has gone stale (name transferred away / approval
+    /// revoked). The name's current owner can also cancel: otherwise a
+    /// stale listing left behind by a previous owner who disappeared or
+    /// lost their key would permanently block the new owner from listing.
+    /// The event still names the original listing seller.
     function cancel(uint256 tokenId) external nonReentrant {
         Listing memory listing = _listings[tokenId];
         require(listing.seller != address(0), "not listed");
-        require(listing.seller == msg.sender, "not seller");
+        require(
+            listing.seller == msg.sender ||
+                ICawName(CAW_NAME).ownerOf(tokenId) == msg.sender,
+            "not seller or owner"
+        );
 
         _removeListing(tokenId);
 
-        emit Cancelled(tokenId, msg.sender, listing.price);
+        emit Cancelled(tokenId, listing.seller, listing.price);
     }
 
     /// @notice Change the price of your live listing. The name must still be

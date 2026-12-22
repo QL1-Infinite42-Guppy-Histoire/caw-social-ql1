@@ -18,8 +18,9 @@ deployed address.
   seller grants this contract transfer approval (`approve` per token or
   `setApprovalForAll`). A listing therefore goes stale if the seller
   transfers the name away or revokes approval — `buy` re-checks ownership
-  and approval at purchase time, so a stale listing can never be bought,
-  and the seller can always `cancel` to clean it up.
+  and approval at purchase time, so a stale listing can never be bought.
+  Either the listing seller or the name's current owner can `cancel` it, so
+  a stale listing cannot permanently block a later owner from listing.
 - **Deposited qCAW warning:** qCAW deposited into a name
   (`cawBalanceOf(tokenId)`) belongs to the name, not the wallet, so it
   moves to the buyer together with the NFT. Sellers who do not intend to
@@ -30,7 +31,7 @@ deployed address.
 | Function | Notes |
 | --- | --- |
 | `list(uint256 tokenId, uint256 price)` | Owner only, `price > 0`, marketplace must already be approved. Price is raw qCAW (18 decimals). |
-| `cancel(uint256 tokenId)` | Seller only; works even for stale listings. |
+| `cancel(uint256 tokenId)` | Listing seller or current name owner; works even for stale listings. The `Cancelled` event names the original seller. |
 | `updatePrice(uint256 tokenId, uint256 newPrice)` | Seller only, `newPrice > 0`, name still owned + approved. |
 | `buy(uint256 tokenId)` | Buyer must have approved ≥ price qCAW. No self-buy. |
 | `buyWithMaxPrice(uint256 tokenId, uint256 maxPrice)` | Like `buy`, reverts if price rose above `maxPrice`. |

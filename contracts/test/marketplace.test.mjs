@@ -214,10 +214,13 @@ async function main() {
     await (await market.cancel(id, OV)).wait();
   });
 
-  await test('cancel: seller only, event, listing gone, re-list works', async () => {
+  await test('cancel: seller, event, listing gone, re-list works', async () => {
     const id = await mintTo(seller);
     await listApproved(id);
-    await expectRevert(marketAs(buyer).cancel(id, OV), 'cancel by non-seller');
+    await expectRevert(
+      marketAs(third).cancel(id, OV),
+      'cancel live listing by unrelated third party',
+    );
     const receipt = await (await market.cancel(id, OV)).wait();
     const log = receipt.logs
       .map((l) => market.interface.parseLog(l))
@@ -289,6 +292,36 @@ async function main() {
     // Seller can still clean the stale listing up.
     await (await market.cancel(id, OV)).wait();
     assert.equal((await market.listingOf(id))[2], false);
+  });
+
+  await test('stale listing: new owner cancels, then can approve and list', async () => {
+    const id = await mintTo(seller);
+    await listApproved(id);
+    await (await nft.transferFrom(sellerAddr, thirdAddr, id, OV)).wait();
+
+    // The stale listing blocks the new owner from listing until cancelled,
+    // and an unrelated account still cannot cancel it for them.
+    await (await nftAs(third).setApprovalForAll(marketAddr, true, OV)).wait();
+    await expectRevert(marketAs(third).list(id, PRICE * 2n, OV), 'already listed');
+    await expectRevert(
+      marketAs(buyer).cancel(id, OV),
+      'cancel stale listing by unrelated third party',
+    );
+
+    const receipt = await (await marketAs(third).cancel(id, OV)).wait();
+    const log = receipt.logs
+      .map((l) => market.interface.parseLog(l))
+      .find((l) => l && l.name === 'Cancelled');
+    assert.ok(log, 'Cancelled event');
+    assert.equal(log.args.tokenId, BigInt(id));
+    assert.equal(log.args.seller, sellerAddr, 'event names original seller');
+    assert.equal(log.args.price, PRICE);
+    assert.equal((await market.listingOf(id))[2], false);
+
+    await (await marketAs(third).list(id, PRICE * 2n, OV)).wait();
+    const [newSeller, newPrice, active] = await market.listingOf(id);
+    assert.deepEqual([newSeller, newPrice, active], [thirdAddr, PRICE * 2n, true]);
+    await (await marketAs(third).cancel(id, OV)).wait();
   });
 
   await test('revoked approval: buy and updatePrice revert, cancel works', async () => {
