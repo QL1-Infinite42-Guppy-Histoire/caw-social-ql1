@@ -180,7 +180,7 @@ const T_EMBEDDED = {
     pwTitle: 'Posting wallet',
     pwIntro: 'Posting, liking, Recaws, follows and getting a name are signed inside this page by this built-in wallet — the same way the Android app works.',
     pwSafetyCreate: 'Use a separate wallet here, made only for CAW. Never type the recovery phrase of your main wallet.',
-    pwSafetyStore: 'The key is encrypted with your password and stored only in this browser. It is never sent anywhere.',
+    pwSafetyStore: 'The saved wallet is encrypted with your password in this browser and is never sent anywhere. While it is unlocked, however, the decrypted recovery phrase or private key is kept in plaintext in this tab’s sessionStorage until you lock it, it times out, or the tab closes — anyone or any script with access to this browser tab could read it then.',
     pwSafetyLose: 'If you clear this browser’s data, the wallet here is gone — it only comes back if you saved the recovery phrase.',
     pwSafetyPhrase: 'Anyone who sees your recovery phrase owns this wallet. Keep it written down, offline, and private.',
     pwCreateBtn: 'Create a new wallet', pwImportBtn: 'Import a wallet',
@@ -227,7 +227,7 @@ const T_EMBEDDED = {
     setNoWallet: 'No posting wallet in this browser yet.',
     setSetupBtn: 'Set up the posting wallet',
     pwLockedTitle: 'This browser’s posting wallet is locked',
-    pwLockedText: 'Type the password you set for it to unlock. Unlocking stays on for 15 minutes at a time.',
+    pwLockedText: 'Type the password you set for it to unlock. Unlocking stays on for 15 minutes at a time, and while unlocked the decrypted secret is kept in plaintext in this tab’s sessionStorage.',
     pwNextProfile: 'You came here from Profile — once unlocked, you will be taken straight to your profile.',
     pwNextDex: 'You came here from HuntersDEX — once unlocked, you will be taken straight to the swap panel.',
     pwNextBurn: 'You came here from BurnHawk — once unlocked, you will be taken straight to the burn panel.',
@@ -613,7 +613,7 @@ const T_EMBEDDED = {
     pwTitle: '投稿用ウォレット',
     pwIntro: '投稿・いいね・Recaw・フォロー・名前を取る手続きは、このページ内蔵のウォレットで、このページの中で署名します。Android アプリと同じ方式です。',
     pwSafetyCreate: 'ここでは CAW 専用の別のウォレットを使ってください。本命ウォレットの復元フレーズは絶対に入力しないでください。',
-    pwSafetyStore: '鍵はあなたのパスワードで暗号化され、このブラウザの中にだけ保存されます。どこにも送信されません。',
+    pwSafetyStore: '保存された財布は、あなたのパスワードで暗号化されてこのブラウザに保存され、どこにも送信されません。ただし開いている間は、復号された回復フレーズまたは秘密鍵が、このタブのsessionStorageに平文で残ります。閉じる、時間切れになる、タブを閉じるまでで、その間はこのブラウザのタブに触れる人やスクリプトに読まれるおそれがあります。',
     pwSafetyLose: 'このブラウザのデータを消すと、ここにあるウォレットは消えます。復元フレーズを控えておかないと、元に戻せません。',
     pwSafetyPhrase: '復元フレーズを見た人は、そのウォレットを使えてしまいます。紙に書いて、オフラインで、大切に保管してください。',
     pwCreateBtn: '新しいウォレットを作る', pwImportBtn: 'ウォレットを取り込む',
@@ -659,7 +659,7 @@ const T_EMBEDDED = {
     setNoWallet: 'このブラウザには、まだ投稿用ウォレットがありません。',
     setSetupBtn: '投稿用ウォレットを作る',
     pwLockedTitle: 'このブラウザの投稿用ウォレットはロック中です',
-    pwLockedText: '設定したパスワードを入力すると開きます。開いた状態は15分まで続きます。',
+    pwLockedText: '設定したパスワードを入力すると開きます。開いた状態は15分まで続き、その間、復号された秘密はこのタブのsessionStorageに平文で残ります。',
     pwNextProfile: 'プロフィールから来ています。解除すると、そのままあなたのプロフィールへ進みます。',
     pwNextDex: 'HuntersDEXから来ています。解除すると、そのまま交換の画面へ進みます。',
     pwNextBurn: 'BurnHawkから来ています。解除すると、そのままバーンの画面へ進みます。',
@@ -1064,7 +1064,11 @@ async function rpc(method, params) {
     body: JSON.stringify({ jsonrpc: '2.0', id: ++rpcSeq, method, params }),
   });
   const j = await res.json();
-  if (j.error) throw new Error(j.error.message || 'rpc error');
+  if (j.error) {
+    const e = new Error(j.error.message || 'rpc error');
+    e.rpcCode = j.error.code; e.rpcData = j.error.data;
+    throw e;
+  }
   return j.result;
 }
 const ethCall = (to, data) => rpc('eth_call', [{ to, data }, 'latest']);
@@ -1180,6 +1184,22 @@ function escapeHtml(s) {
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
+/* Server/chain-supplied URLs are untrusted: only https: is
+   rendered, plus data:image/* where an image is expected
+   (NFT card pictures). javascript:, data:text/html, http:,
+   protocol-relative and malformed values all become null. */
+function safeUrl(url, opts) {
+  const raw = String(url == null ? '' : url).trim();
+  if (!raw) return null;
+  if (opts && opts.dataImage &&
+      /^data:image\/(?:png|jpeg|gif|webp|svg\+xml)(?:;[^,]*)?,/i.test(raw)) return raw;
+  try {
+    const u = new URL(raw);
+    return u.protocol === 'https:' ? u.href : null;
+  } catch (e) { return null; }
+}
+const isHex64 = v => /^0x[0-9a-fA-F]{64}$/.test(String(v || ''));
+const safeHex64 = v => isHex64(v) ? String(v).toLowerCase() : null;
 /* Escape FIRST, then link: http(s) URLs become external links and
    @name mentions become profile links. Runs on the parsed body
    only — reply/quote marker lines are already stripped by
@@ -1192,7 +1212,7 @@ function linkify(body) {
      the name is letters/digits (the CAW name charset — no
      underscore), and the profile URL uses the lowercased name
      while the displayed text keeps the typed case. */
-  return escaped.replace(/(https?:\/\/[^\s<]+)|(^|[^\w])@([A-Za-z0-9]{1,30})/g, (m, url, pre, mention) => {
+  return escaped.replace(/(https:\/\/[^\s<]+)|(^|[^\w])@([A-Za-z0-9]{1,30})/g, (m, url, pre, mention) => {
     if (url) {
       const clean = url.replace(/[.,!?;:)”’]+$/, '');
       const tail = url.slice(clean.length);
@@ -1315,8 +1335,8 @@ async function readCard(id) {
     const meta = metaFromUri(uri);
     if (meta && typeof meta.name === 'string' && meta.name) name = meta.name;
     if (meta && typeof meta.image === 'string' && meta.image) {
-      image = meta.image.startsWith('ipfs://') ? 'https://ipfs.io/ipfs/' + meta.image.slice(7) : meta.image;
-    } else if (uri.startsWith('http')) image = uri;
+      image = safeUrl(meta.image.startsWith('ipfs://') ? 'https://ipfs.io/ipfs/' + meta.image.slice(7) : meta.image, { dataImage: true });
+    } else if (uri.startsWith('https://')) image = safeUrl(uri, { dataImage: true });
   } catch (e) { /* fall through to the name fallbacks */ }
   if (!name && id >= 1n) {
     try {
@@ -1439,7 +1459,7 @@ function avatarFor(idIn) {
      image; when the media server is unreachable or has no icon,
      mediaFor resolves null and the card image shows, as before. */
   return Promise.all([cardFor(idIn), mediaFor(idIn)])
-    .then(([c, m]) => (m && m.icon && m.icon.url) ? m.icon.url : c.image);
+    .then(([c, m]) => safeUrl(m && m.icon && m.icon.url, { dataImage: true }) || safeUrl(c.image, { dataImage: true }));
 }
 
 /* ---------- getting a name: the check + the calldata (v11) ----------
@@ -2189,11 +2209,13 @@ function fmtExactAmt(raw, decimals) {
 }
 /* Plain decimal amount -> raw units at the given decimals
    (the parseAmount rule, parameterised). Null on bad input. */
+const UINT256_MAX = 2n ** 256n - 1n;
 function parseAmountDec(str, decimals) {
   const dec = Number(decimals);
   const m = new RegExp('^(\\d+)(?:\\.(\\d{1,' + dec + '}))?$').exec(String(str || '').trim());
   if (!m) return null;
-  return BigInt(m[1]) * 10n ** BigInt(dec) + BigInt((m[2] || '').padEnd(dec, '0'));
+  const raw = BigInt(m[1]) * 10n ** BigInt(dec) + BigInt((m[2] || '').padEnd(dec, '0'));
+  return raw > UINT256_MAX ? null : raw;
 }
 /* --- Tip money rules (v31; the app's lib/tip.ts) ---
    A tip is a plain HAWK transfer from the reader to a post's
@@ -3472,12 +3494,17 @@ function walletsLoad() {
 }
 function walletsSave(reg) {
   try {
-    if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(WALLETS_STORE_KEY, JSON.stringify({
+    if (typeof localStorage === 'undefined') return false;
+    const raw = JSON.stringify({
       v: 1, active: reg.active || null,
       wallets: reg.wallets.map(w => ({ address: w.address || null, kind: w.kind || null, vault: w.vault })),
-    }));
-  } catch (e) {}
+    });
+    localStorage.setItem(WALLETS_STORE_KEY, raw);
+    /* Readback verification: a quota/private-mode write that
+       silently did not persist must never look like a saved
+       wallet. Exact-string compare catches truncation too. */
+    return localStorage.getItem(WALLETS_STORE_KEY) === raw;
+  } catch (e) { return false; }
 }
 function walletsAdd(entry) {
   const reg = walletsLoad();
@@ -3487,7 +3514,9 @@ function walletsAdd(entry) {
     .map(w => w.legacy ? { address: null, kind: null, vault: w.vault } : w);
   const clean = { address: addr, kind: entry.kind || null, vault: entry.vault };
   rest.push(clean);
-  walletsSave({ active: addr, wallets: rest });
+  if (!walletsSave({ active: addr, wallets: rest })) {
+    throw new Error('wallet-save-failed');
+  }
   return clean;
 }
 function walletsRemove(address) {
@@ -3497,11 +3526,15 @@ function walletsRemove(address) {
     ? !(w.address && w.address.toLowerCase() === addr)
     : !!w.address);
   if (!left.length) {
-    try { if (typeof localStorage !== 'undefined') localStorage.removeItem(WALLETS_STORE_KEY); } catch (e) {}
+    try {
+      if (typeof localStorage === 'undefined') throw new Error('wallet-save-failed');
+      localStorage.removeItem(WALLETS_STORE_KEY);
+      if (localStorage.getItem(WALLETS_STORE_KEY) != null) throw new Error('wallet-save-failed');
+    } catch (e) { throw new Error('wallet-save-failed'); }
     return 0;
   }
   const active = reg.active && left.some(w => w.address === reg.active) ? reg.active : (left[0].address || null);
-  walletsSave({ active, wallets: left });
+  if (!walletsSave({ active, wallets: left })) throw new Error('wallet-save-failed');
   return left.length;
 }
 function walletsSetActive(address) {
@@ -3571,7 +3604,7 @@ async function pwAdoptLegacyWallet(secretObj, address) {
     const rest = reg.wallets.filter(w => w !== anon)
       .map(w => w.legacy ? { address: null, kind: null, vault: w.vault } : w);
     rest.push({ address: addr, kind: (secretObj && secretObj.kind) || (anon && anon.kind) || null, vault: cipher });
-    walletsSave({ active: addr, wallets: rest });
+    if (!walletsSave({ active: addr, wallets: rest })) return false;
     const back = walletsLoad().wallets.find(w => w.address && w.address.toLowerCase() === addr);
     if (!back || !back.vault || back.vault.ct !== cipher.ct) return false;
     if (legacyKeyVault) vaultWipe();
@@ -3700,9 +3733,16 @@ async function chainRpc(chain, method, params) {
         body: JSON.stringify({ jsonrpc: '2.0', id: ++rpcSeq, method, params }),
       });
       const j = await res.json();
-      if (j.error) throw new Error(j.error.message || 'rpc error');
+      if (j.error) {
+        const e = new Error(j.error.message || 'rpc error');
+        e.rpcCode = j.error.code; e.rpcData = j.error.data;
+        throw e;
+      }
       return j.result;
-    } catch (e) { lastErr = e; }
+    } catch (e) {
+      lastErr = e;
+      if (isEstimateRevertError(e)) throw e;
+    }
   }
   throw lastErr || new Error('rpc failed');
 }
@@ -3917,6 +3957,12 @@ function feedCacheLoad() {
   } catch (e) { return []; }
 }
 
+function isEstimateRevertError(e) {
+  if (!e) return false;
+  const msg = String(e.message || e).toLowerCase();
+  return e.rpcCode === 3 || msg.includes('execution reverted') ||
+    msg.includes('revert') || msg.includes('insufficient funds');
+}
 /* The local wallet's ONLY broadcast path: builds, signs and
    sends one raw transaction from the in-page key on the
    chosen chain, then waits for the record like the mint path
@@ -3935,7 +3981,12 @@ async function sendChainTx(privBytes, opts) {
   try {
     const est = BigInt(await crpc('eth_estimateGas', [{ from, to: opts.to, data: opts.data, value: '0x' + BigInt(opts.value || 0n).toString(16) }]));
     if (est > 0n) gasLimit = (est * 12n) / 10n + 1000n;
-  } catch (e) { /* keep the fallback */ }
+  } catch (e) {
+    /* A reverting estimate means the call itself would fail:
+       abort instead of broadcasting a doomed transaction.
+       Only transport/network estimate failures use fallback. */
+    if (isEstimateRevertError(e)) throw e;
+  }
   const raw = await signLegacyTx(privBytes, {
     nonce, gasPrice, gasLimit, to: opts.to, data: opts.data,
     value: BigInt(opts.value || 0n), chainId: chain.chainId,
@@ -3985,7 +4036,8 @@ const buildApproveToCalldata = (spender, amount) => SEL.approve + encAddr(spende
 function parseAmount(str) {
   const m = /^(\d+)(?:\.(\d{1,18}))?$/.exec(String(str || '').trim());
   if (!m) return null;
-  return BigInt(m[1]) * 10n ** 18n + BigInt((m[2] || '').padEnd(18, '0'));
+  const raw = BigInt(m[1]) * 10n ** 18n + BigInt((m[2] || '').padEnd(18, '0'));
+  return raw > UINT256_MAX ? null : raw;
 }
 /* hex cawId -> the 43-char base64url used in reply/quote
    markers (byte-for-byte the app's codec). */
@@ -4119,6 +4171,23 @@ function modItemVisible(hidden, isAdmin) { return !hidden || !!isAdmin; }
    structures are mutated in place so references stay valid. */
 const modSanctionedIds = new Set();  // decimal name ids, as strings
 const modSanctionById = new Map();   // nameId -> { nameId, kind, until, ts }
+const MOD_HIDDEN_CACHE_KEY = 'caw-hidden-posts-v1';
+function modHiddenCacheLoad() {
+  try {
+    if (typeof localStorage === 'undefined') return new Set();
+    const j = JSON.parse(localStorage.getItem(MOD_HIDDEN_CACHE_KEY) || 'null');
+    const posts = j && Array.isArray(j.posts) ? j.posts : [];
+    return new Set(posts.map(x => safeHex64(x)).filter(Boolean));
+  } catch (e) { return new Set(); }
+}
+function modHiddenCacheSave() {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(MOD_HIDDEN_CACHE_KEY,
+        JSON.stringify({ posts: [...modHidden] }));
+    }
+  } catch (e) {}
+}
 function modSanctionOf(nameId) {
   if (nameId == null || nameId === '') return null;
   return modSanctionById.get(String(nameId)) || null;
@@ -4228,12 +4297,13 @@ function fmtCount(n) {
   return (Math.round(n / 100000) / 10).toString().replace(/\.0$/, '') + 'M';
 }
 const pageFile = LANG + '.html';
-const postUrl = cawId => pageFile + '?post=' + cawId;
-const profUrl = name => pageFile + '?name=' + encodeURIComponent(name);
+const postUrl = cawId => pageFile + '?post=' + encodeURIComponent(safeHex64(cawId) || '');
+const profUrl = name => pageFile + '?name=' + encodeURIComponent(String(name || ''));
 const shortAddr = a => a ? a.slice(0, 6) + '…' + a.slice(-4) : '';
 
 function avatarHtml(url, name) {
-  if (url) return '<img class="avatar" alt="" src="' + esc(url) + '">';
+  const safe = safeUrl(url, { dataImage: true });
+  if (safe) return '<img class="avatar" alt="" src="' + esc(safe) + '">';
   const ch = name ? name.replace(/^@/, '').charAt(0).toUpperCase() : '?';
   return '<div class="avatar avatar-fallback">' + esc(ch) + '</div>';
 }
@@ -4373,7 +4443,10 @@ async function hydrateAttachmentsIn(root) {
     if (!list || !list.length || el.querySelector('.post-media')) continue;
     const div = document.createElement('div');
     div.className = 'post-media n' + Math.min(list.length, 4);
-    div.innerHTML = list.map(m => '<a href="' + esc(m.url) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(m.url) + '" alt=""></a>').join('');
+    div.innerHTML = list.map(m => {
+      const u = safeUrl(m && m.url, { dataImage: true });
+      return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(u) + '" alt=""></a>' : '';
+    }).join('');
     /* v40 fix: .pfoot is nested inside .pbody, NOT a direct child
        of the card — el.insertBefore(div, foot) threw NotFoundError
        on every card, the callers' .catch(() => {}) swallowed it,
@@ -4426,18 +4499,20 @@ async function applyProfileMedia(id) {
   if (!head || !profileState || String(profileState.id) !== String(id)) return;
   const prevMedia = document.getElementById('profMedia');
   if (prevMedia) prevMedia.remove(); /* v38: moderation ops re-run this; never stack slots */
-  if (m && m.header && m.header.url) {
+  const headerUrl = safeUrl(m && m.header && m.header.url, { dataImage: true });
+  if (headerUrl) {
     const band = head.querySelector('.pband');
-    if (band) band.innerHTML = '<img class="pband-img" src="' + esc(m.header.url) + '" alt="">';
+    if (band) band.innerHTML = '<img class="pband-img" src="' + esc(headerUrl) + '" alt="">';
   }
   const chips = head.querySelector('.chips');
   if (!chips) return;
   let html = '';
-  if (m && m.audio && m.audio.url) {
+  const audioUrl = safeUrl(m && m.audio && m.audio.url);
+  if (audioUrl) {
     /* v37 (B-PR2): the app's AudioChip — one outlined pill
        (play/pause glyph + label) driving a hidden Audio
        element, instead of the browser's native controls bar. */
-    html += '<button type="button" class="prof-audio" data-audio-src="' + esc(m.audio.url) + '">' +
+    html += '<button type="button" class="prof-audio" data-audio-src="' + esc(audioUrl) + '">' +
       '<span class="pa-glyph">▶</span><span>' + esc(T.mediaAudio) + '</span></button>';
   }
   const acting = pwUnlocked() ? pwActing() : null;
@@ -4518,7 +4593,7 @@ async function applyProfileMedia(id) {
    scans (boot, wallet changes, a 60 s tick). */
 let modAdmins = [];          // [{address, role}] from GET /v1/admins
 let modRole = null;          // 'root' | 'mod' | null for THIS wallet
-let modHidden = new Set();   // lowercase cawIds from GET /v1/hidden-posts
+let modHidden = modHiddenCacheLoad(); // seeded from last poll; refreshed from GET /v1/hidden-posts
 let modRefreshAt = 0;
 const modHiddenMedia = new Map(); // v38 session map, kept as an optimistic cache: 'prof:<id>:<kind>' | 'att:<caw>:<hash>' -> {hash, url}; v39: the Settings list (the server's list-hidden) is the source of truth
 function modIsAdmin() { return !!modRole; }
@@ -4531,8 +4606,33 @@ function modPostHidden(cawId) { return !!cawId && modHidden.has(String(cawId).to
 function modVisibleItem(a) {
   return modItemVisible(modPostHidden(a && a.cawId) || modNameSanctioned(a && a.senderId), modIsAdmin());
 }
+let modInitialPromise = null;
+function modEnsureInitial() {
+  if (!modInitialPromise) {
+    modInitialPromise = Promise.race([
+      modRefresh().catch(() => {}),
+      new Promise(r => setTimeout(r, 2500)),
+    ]);
+  }
+  return modInitialPromise;
+}
+function modPurgeHiddenRows() {
+  if (modIsAdmin() || typeof document === 'undefined') return;
+  document.querySelectorAll('.post[data-cawid]').forEach(el => {
+    const id = String(el.dataset.cawid || '').toLowerCase();
+    const sender = el.dataset.senderid || '';
+    if ((id && modHidden.has(id)) || (sender && modSanctionedIds.has(sender))) el.remove();
+  });
+  if (typeof postQuery !== 'undefined' && postQuery &&
+      modHidden.has(String(postQuery).toLowerCase()) &&
+      typeof loadPostPage === 'function') {
+    loadPostPage(postQuery).catch(() => {});
+  }
+}
 async function modRefresh() {
   const prevRole = modRole;
+  const prevHidden = new Set(modHidden);
+  const prevSanctions = new Set(modSanctionedIds);
   try {
     const [ra, rh, rs] = await Promise.all([
       fetchTimeout(MEDIA_API + '/v1/admins', null, 15000).catch(() => null),
@@ -4540,7 +4640,7 @@ async function modRefresh() {
       fetchTimeout(MEDIA_API + '/v1/sanctions', null, 15000).catch(() => null),
     ]);
     if (ra && ra.ok) { const j = await ra.json().catch(() => null); if (j && Array.isArray(j.admins)) modAdmins = j.admins; }
-    if (rh && rh.ok) { const j = await rh.json().catch(() => null); if (j && Array.isArray(j.posts)) modHidden = new Set(j.posts.map(x => String(x).toLowerCase())); }
+    if (rh && rh.ok) { const j = await rh.json().catch(() => null); if (j && Array.isArray(j.posts)) { modHidden = new Set(j.posts.map(x => safeHex64(x)).filter(Boolean)); modHiddenCacheSave(); } }
     if (rs && rs.ok) { const j = await rs.json().catch(() => null); if (j && Array.isArray(j.sanctions)) modSetSanctions(j.sanctions); }
   } catch (e) { /* a failed poll changes nothing on screen */ }
   /* v44: an open profile's sanction notice follows the poll. */
@@ -4554,6 +4654,11 @@ async function modRefresh() {
   /* A role appearing or vanishing changes what every row should
      show (marks, buttons, sections) — repaint the current view
      once, the way a wallet change does. */
+  const hiddenChanged = prevHidden.size !== modHidden.size ||
+    [...modHidden].some(x => !prevHidden.has(x));
+  const sanctionsChanged = prevSanctions.size !== modSanctionedIds.size ||
+    [...modSanctionedIds].some(x => !prevSanctions.has(x));
+  if (hiddenChanged || sanctionsChanged) modPurgeHiddenRows();
   if (modRole !== prevRole) {
     if (typeof settingsQuery !== 'undefined' && settingsQuery) renderSettings();
     else { try { refreshViewsForWallet(); } catch (e) {} }
@@ -4726,7 +4831,7 @@ function modPaintRow(div, cawId) {
   }
 }
 function modRepaintPosts(cawId) {
-  document.querySelectorAll('[data-cawid="' + String(cawId).toLowerCase() + '"]')
+  document.querySelectorAll('[data-cawid="' + (safeHex64(cawId) || '') + '"]')
     .forEach(el => modPaintRow(el, cawId));
 }
 function modTogglePost(a) {
@@ -4828,7 +4933,7 @@ async function ownPostOp(action, post) {
 }
 function ownPostRemoveFromDom(cawId) {
   const key = String(cawId).toLowerCase();
-  document.querySelectorAll('[data-cawid="' + key + '"]').forEach(el => {
+  document.querySelectorAll('[data-cawid="' + (safeHex64(key) || '') + '"]').forEach(el => {
     const bmRow = el.closest('.bm-row');
     if (bmRow) { bmRow.remove(); return; }
     if (el.classList.contains('post-nested')) {
@@ -5152,8 +5257,8 @@ async function shortenViaCawl(url) {
     });
     if (!res.ok) return null;
     const data = await res.json();
-    return data && typeof data.short === 'string' && data.short
-      ? data.short
+    return data && typeof data.short === 'string'
+      ? safeUrl(data.short)
       : null;
   } catch (e) {
     return null;
@@ -5197,7 +5302,10 @@ async function sharePostText(post, btn) {
    nested rows render none — the outer row's link is the one).
    Both row builders take the markup from this single source,
    so a row can never grow a second copy. */
-const recordLineHtml = hash => '<div class="recordline"><a href="' + EXPLORER + '/tx/' + hash + '" target="_blank" rel="noopener">' + T.viewTx + ' ↗</a></div>';
+const recordLineHtml = hash => {
+  const h = safeHex64(hash);
+  return h ? '<div class="recordline"><a href="' + EXPLORER + '/tx/' + h + '" target="_blank" rel="noopener">' + T.viewTx + ' ↗</a></div>' : '';
+};
 
 /* One post card (also used nested inside a Recaw, and on post pages).
    v13 anatomy, copied from the app's timeline row: avatar on the
@@ -5216,6 +5324,7 @@ async function postCard(a, opts) {
   const div = document.createElement('div');
   div.className = 'post' + (opts.nested ? ' post-nested' : '') + (opts.detail ? ' post-detail' : '');
   div.dataset.cawid = (a.cawId || '').toLowerCase();
+  div.dataset.senderid = a.senderId != null ? String(a.senderId) : '';
   const [name, img] = await Promise.all([resolveName(a.senderId), avatarFor(a.senderId)]);
   const who = name ? '@' + name : T.unknownName + a.senderId;
   const profHref = name ? profUrl(name) : null;
@@ -5344,6 +5453,7 @@ async function recawCard(a) {
   const div = document.createElement('div');
   div.className = 'post recaw-row';
   div.dataset.cawid = (a.cawId || '').toLowerCase();
+  div.dataset.senderid = a.senderId != null ? String(a.senderId) : '';
   const [name, img] = await Promise.all([resolveName(a.senderId), avatarFor(a.senderId)]);
   const who = name ? '@' + name : T.unknownName + a.senderId;
   /* v37 (B-P3): the app's RecawCard anatomy — the Recawer's own
@@ -5401,15 +5511,18 @@ async function ctxRow(a) {
   const tpl = a.type === 3 ? T.ctxFollow : T.ctxUnfollow;
   div.innerHTML = '<div class="pbody"><div class="ctx"><b>' + esc(name) + '</b> ' +
     esc(tpl.replace('{name}', target)) + ' <span class="time">· ' + esc(whenStr(a.ts)) + '</span> · ' +
-    '<a href="' + EXPLORER + '/tx/' + a.hash + '" target="_blank" rel="noopener">' + T.viewTx + ' ↗</a></div></div>';
+    (safeHex64(a.hash) ? '<a href="' + EXPLORER + '/tx/' + safeHex64(a.hash) + '" target="_blank" rel="noopener">' + T.viewTx + ' ↗</a>' : '') + '</div></div>';
   return div;
 }
 
 async function rowFor(a) {
   if (!isVisibleRow(a)) return null; // likes are counts, never rows
-  if (a.type === 0) return postCard(a);
-  if (a.type === 2) return recawCard(a);
-  return ctxRow(a);
+  if ((a.type === 0 || a.type === 2) && !modVisibleItem(a)) return null;
+  const row = a.type === 0 ? await postCard(a)
+    : a.type === 2 ? await recawCard(a) : await ctxRow(a);
+  /* Hidden list may land while the row was building. */
+  if ((a.type === 0 || a.type === 2) && !modVisibleItem(a)) return null;
+  return row;
 }
 
 /* ---------- home timeline ---------- */
@@ -5455,7 +5568,7 @@ function reconcileOwnPosts(items) {
 async function insertOwnPostIntoFeed(item) {
   const box = $('timeline');
   if (!box || tlMode !== 'latest') return;
-  if (box.querySelector('[data-cawid="' + String(item.cawId).toLowerCase() + '"]')) return;
+  if (box.querySelector('[data-cawid="' + (safeHex64(item.cawId) || '') + '"]')) return;
   const row = await rowFor(item).catch(() => null);
   if (!row) return;
   if (box.querySelector('.post.skel')) box.innerHTML = '';
@@ -5463,6 +5576,7 @@ async function insertOwnPostIntoFeed(item) {
   hydrateAttachmentsIn(box).catch(() => {});
 }
 async function loadTimeline(append) {
+  if (!append) if (typeof modEnsureInitial === 'function') await modEnsureInitial();
   if (tlLoading || (append && tlDone)) return;
   tlLoading = true;
   const box = $('timeline');
@@ -5517,7 +5631,7 @@ async function loadTimeline(append) {
     }
     /* v35 (D20): the fresh head becomes the next visit's
        instant paint. */
-    if (!append && freshItems.length) feedCacheSave(freshItems.slice(0, 40));
+    if (!append && freshItems.length) feedCacheSave(modFilterItems(freshItems, modHidden, modIsAdmin()).slice(0, 40));
     if (!box.children.length && tlDone) box.innerHTML = emptyCardHtml(T.empty);
     $('moreBtn').style.display = tlDone ? 'none' : '';
   } catch (e) {
@@ -5673,6 +5787,7 @@ async function setupFollowing() {
   loadFollowing(false);
 }
 async function loadFollowing(append) {
+  if (!append) if (typeof modEnsureInitial === 'function') await modEnsureInitial();
   if (folLoading || !folSet || (append && folDone)) return;
   folLoading = true;
   const box = $('followingFeed');
@@ -5775,6 +5890,7 @@ async function loadStats() {
 
 /* ---------- post page (?post=<cawId>) ---------- */
 async function loadPostPage(cawId) {
+  if (typeof modEnsureInitial === 'function') await modEnsureInitial();
   const main = $('postMain'), threadBox = $('postThread'), quotesBox = $('postQuotes');
   const counts = $('postCounts'), note = $('postNote');
   main.innerHTML = '<p>' + T.loading + '</p>';
@@ -5887,6 +6003,7 @@ async function mintDateOf(id) {
   return null;
 }
 async function loadProfile() {
+  if (typeof modEnsureInitial === 'function') await modEnsureInitial();
   const head = $('profileHead');
   head.innerHTML = '<p>' + T.loading + '</p>';
   let res;
@@ -6175,6 +6292,7 @@ function postMatchesQuery(a, qLower) {
   return !!nm && nm.toLowerCase().includes(qLower);
 }
 async function runSearch(append) {
+  if (!append) if (typeof modEnsureInitial === 'function') await modEnsureInitial();
   if (!searchState || searchState.running || (append && searchState.done)) return;
   searchState.running = true;
   const box = $('searchResults'), prog = $('searchProgress');
@@ -6306,8 +6424,8 @@ const errDetailHtml = e => {
   const m = (e && e.message) ? String(e.message) : (e ? String(e) : '');
   return m ? '<div class="errdetail">' + esc(m) + '</div>' : '';
 };
-const txLinkHtml = hash => hash
-  ? ' <a href="' + EXPLORER + '/tx/' + hash + '" target="_blank" rel="noopener">' + esc(T.viewTx) + ' ↗</a>' : '';
+const txLinkHtml = hash => safeHex64(hash)
+  ? ' <a href="' + EXPLORER + '/tx/' + safeHex64(hash) + '" target="_blank" rel="noopener">' + esc(T.viewTx) + ' ↗</a>' : '';
 
 /* The Get-a-name view's wallet strip: the posting wallet's
    address when it is unlocked; the in-place unlock wall when
@@ -6997,7 +7115,13 @@ function renderPwRemove(box, address) {
   });
   $('pwRemoveCancel').onclick = () => { box.innerHTML = ''; };
   $('pwRemoveConfirm').onclick = () => {
-    pwDeleteWallet(target);
+    try {
+      pwDeleteWallet(target);
+    } catch (e) {
+      box.insertAdjacentHTML('beforeend',
+        '<p class="err">' + esc(T.loadFail) + '</p>' + errDetailHtml(e));
+      return;
+    }
     box.innerHTML = '';
     renderPw(); renderComposer(); refreshViewsForWallet();
   };
@@ -8024,7 +8148,7 @@ function renderFaucetPools() {
       statusHtml +
       (!pwSession ? '<p class="small">' + esc(T.fcNeedWallet) + '</p>' : '') +
       (note ? '<p class="' + (note.err ? 'err' : 'ok') + '">' + esc(note.text) + '</p>' +
-        (note.url ? '<p><a href="' + esc(note.url) + '" target="_blank" rel="noopener">' + esc(T.fcViewTx) + ' ↗</a></p>' : '') : '') +
+        (safeUrl(note.url) ? '<p><a href="' + esc(safeUrl(note.url)) + '" target="_blank" rel="noopener">' + esc(T.fcViewTx) + ' ↗</a></p>' : '') : '') +
       '<div class="row"><button type="button" data-faucet-claim="' + i + '"' +
       (canClaim ? '' : ' disabled') + '>' +
       esc(fs.claiming === k ? T.fcClaiming : T.fcClaim) + '</button></div></div>';
@@ -8617,7 +8741,7 @@ function setComposerRef(kind, post) {
   composerRef = { kind, post };
   if (openComposeModal()) return;
   composerRef = null;
-  location.href = pageFile + '?compose=' + kind + ':' + post.cawId;
+  if (safeHex64(post.cawId)) location.href = pageFile + '?compose=' + encodeURIComponent(kind) + ':' + safeHex64(post.cawId);
 }
 function renderComposer() {
   const area = $('composerArea');
@@ -9075,7 +9199,7 @@ function refreshUnderlyingView() {
    (data-myrecaw), so it is never counted twice. Shared by the
    plain Recaw and the SuperRecaw flows. */
 function paintMyRecaw(cawId) {
-  document.querySelectorAll('[data-cawid="' + String(cawId).toLowerCase() + '"]').forEach(card => {
+  document.querySelectorAll('[data-cawid="' + (safeHex64(cawId) || '') + '"]').forEach(card => {
     const rb = card.querySelector('.x-recaw');
     if (!rb) return;
     rb.classList.add('on');
@@ -9128,7 +9252,7 @@ async function doSimpleAction(kind, target) {
       }
     },
     afterSuccess: kind === 1 ? (() => {
-      const el = document.querySelector('[data-cawid="' + target.cawId.toLowerCase() + '"] .like-count');
+      const el = document.querySelector('[data-cawid="' + (safeHex64(target.cawId) || '') + '"] .like-count');
       if (el) {
         const cur = parseInt(el.dataset.raw || '0', 10) || 0;
         el.dataset.raw = String(cur + 1);
@@ -9816,6 +9940,7 @@ async function renderProfFollow() {
    wallet section above re-renders this view on unlock). */
 let bmViewActive = false;
 async function loadBookmarksView() {
+  if (typeof modEnsureInitial === 'function') await modEnsureInitial();
   bmViewActive = true;
   const box = $('bmList');
   if (!box) return;
@@ -10223,6 +10348,7 @@ async function ntRender(events, capped) {
    the seen mark moves to the newest position the scan saw,
    and the badge clears — the app's open-the-inbox moment. */
 async function loadReactionsView() {
+  if (typeof modEnsureInitial === 'function') await modEnsureInitial();
   ntViewActive = true;
   const box = $('ntList');
   if (!box) return;
@@ -10612,16 +10738,15 @@ async function marketFetchDetails(ids) {
       body: JSON.stringify(reqs),
     });
     const j = await res.json();
-    if (Array.isArray(j)) {
-      const byId = new Map(j.map(r => [String(r.id), r]));
-      for (const id of wanted) {
-        const ownerRes = byId.get('owner-' + id);
-        const depRes = byId.get('deposit-' + id);
-        marketState.details.set(id, {
-          owner: ownerRes && ownerRes.result ? decAddrRet(ownerRes.result) : null,
-          deposit: depRes && depRes.result ? decUintRet(depRes.result) : null,
-        });
-      }
+    if (!res.ok || !Array.isArray(j)) throw new Error('market detail rpc failed');
+    const byId = new Map(j.map(r => [String(r.id), r]));
+    for (const id of wanted) {
+      const ownerRes = byId.get('owner-' + id);
+      const depRes = byId.get('deposit-' + id);
+      marketState.details.set(id, {
+        owner: ownerRes && ownerRes.result ? decAddrRet(ownerRes.result) : null,
+        deposit: depRes && depRes.result ? decUintRet(depRes.result) : null,
+      });
     }
   } catch (e) {
     for (const id of wanted) {
@@ -10691,8 +10816,17 @@ async function marketVerifyMarketplace() {
     throw new Error(T.marketConfigBad);
   }
 }
-async function marketEnsureNftApproval(id, setStatus) {
-  const me = pwSession.address;
+function marketAssertSigner(captured) {
+  if (!pwSession || !captured ||
+      pwSession.address.toLowerCase() !== captured.address.toLowerCase() ||
+      pwSession.keyBytes !== captured.keyBytes) {
+    throw new Error(T.marketStale);
+  }
+  return pwSession;
+}
+async function marketEnsureNftApproval(id, setStatus, captured) {
+  const signer = marketAssertSigner(captured);
+  const me = signer.address;
   const [approved, all] = await Promise.all([
     readAddr(CAW_NAME, SEL.getApproved + word(id)).catch(() => null),
     readUint(CAW_NAME, SEL.isApprovedForAll + encAddr(me) + encAddr(CAW_MARKETPLACE))
@@ -10700,7 +10834,8 @@ async function marketEnsureNftApproval(id, setStatus) {
   ]);
   if (all || (approved && approved.toLowerCase() === CAW_MARKETPLACE.toLowerCase())) return;
   setStatus('<span class="small">' + esc(T.marketApproveNft) + '</span>');
-  await sendLocalTx(pwSession.keyBytes, {
+  marketAssertSigner(captured);
+  await sendLocalTx(signer.keyBytes, {
     to: CAW_NAME,
     data: buildNftApproveCalldata(CAW_MARKETPLACE, id),
     gasFallback: 100000,
@@ -10724,6 +10859,7 @@ async function marketStartAction(kind, id) {
     location.href = pageFile + '?wallet=1&next=market';
     return;
   }
+  const capturedSigner = { address: pwSession.address, keyBytes: pwSession.keyBytes };
   const name = nameDir.names[id] || ('#' + id);
   let price = null;
   if (kind === 'list' || kind === 'update') {
@@ -10746,7 +10882,12 @@ async function marketStartAction(kind, id) {
       '</span>' + errDetailHtml(e));
     return;
   }
-  const me = pwSession.address.toLowerCase();
+  try { marketAssertSigner(capturedSigner); } catch (e) {
+    marketState.busy = false;
+    marketSetStatus('<span class="warn">' + esc(T.marketStale) + '</span>');
+    return;
+  }
+  const me = capturedSigner.address.toLowerCase();
   const listing = fresh.listing;
   const stale = (msg) => {
     marketState.busy = false;
@@ -10767,6 +10908,14 @@ async function marketStartAction(kind, id) {
     if (!fresh.stale) return stale();
   } else if (kind === 'buy') {
     if (!fresh.buyable || listing.seller.toLowerCase() === me) return stale();
+    /* Fail closed: without a readable deposited-qCAW balance we
+       cannot pin minDeposit, so do not show a confirmation that
+       could be signed with minDeposit=0. */
+    if (fresh.deposit == null) {
+      marketState.busy = false;
+      marketSetStatus('<span class="err">' + esc(T.marketLoadFail) + '</span>');
+      return;
+    }
     price = listing.price;
   }
   const titleKey = kind === 'list' ? 'marketConfirmList'
@@ -10807,7 +10956,7 @@ async function marketStartAction(kind, id) {
       (kind === 'buy' || kind === 'list' || kind === 'update')) {
     warnings.push(T.marketWarnPriceBelowDeposit);
   }
-  const minDeposit = kind === 'buy' && deposit != null ? deposit : 0n;
+  const minDeposit = kind === 'buy' ? deposit : 0n;
   openConfirmPanel({
     title: T[titleKey].replace('{name}', name),
     lines,
@@ -10820,15 +10969,18 @@ async function marketStartAction(kind, id) {
     doneText: T[doneKey],
     onSign: async setStatus => {
       try {
+        marketAssertSigner(capturedSigner);
         await marketVerifyMarketplace();
+        marketAssertSigner(capturedSigner);
         const now = await marketFreshState(id);
         if (kind === 'list') {
           if (!now.owner || now.owner.toLowerCase() !== me || now.listing.active) {
             throw new Error(T.marketStale);
           }
-          await marketEnsureNftApproval(id, setStatus);
+          await marketEnsureNftApproval(id, setStatus, capturedSigner);
           setStatus('<span class="small">' + esc(T.actSending) + '</span>');
-          await sendLocalTx(pwSession.keyBytes, {
+          marketAssertSigner(capturedSigner);
+          await sendLocalTx(capturedSigner.keyBytes, {
             to: CAW_MARKETPLACE,
             data: buildMarketListCalldata(id, price),
             gasFallback: 220000,
@@ -10837,9 +10989,10 @@ async function marketStartAction(kind, id) {
           if (!now.listing.active || !now.listing.seller ||
               now.listing.seller.toLowerCase() !== me ||
               !now.owner || now.owner.toLowerCase() !== me) throw new Error(T.marketStale);
-          await marketEnsureNftApproval(id, setStatus);
+          await marketEnsureNftApproval(id, setStatus, capturedSigner);
           setStatus('<span class="small">' + esc(T.actSending) + '</span>');
-          await sendLocalTx(pwSession.keyBytes, {
+          marketAssertSigner(capturedSigner);
+          await sendLocalTx(capturedSigner.keyBytes, {
             to: CAW_MARKETPLACE,
             data: buildMarketUpdatePriceCalldata(id, price),
             gasFallback: 160000,
@@ -10850,14 +11003,16 @@ async function marketStartAction(kind, id) {
                (!now.owner || now.owner.toLowerCase() !== me))) {
             throw new Error(T.marketStale);
           }
-          await sendLocalTx(pwSession.keyBytes, {
+          marketAssertSigner(capturedSigner);
+          await sendLocalTx(capturedSigner.keyBytes, {
             to: CAW_MARKETPLACE,
             data: buildMarketCancelCalldata(id),
             gasFallback: 160000,
           });
         } else if (kind === 'cancelStale') {
           if (!now.stale) throw new Error(T.marketStale);
-          await sendLocalTx(pwSession.keyBytes, {
+          marketAssertSigner(capturedSigner);
+          await sendLocalTx(capturedSigner.keyBytes, {
             to: CAW_MARKETPLACE,
             data: buildMarketCancelStaleCalldata(id),
             gasFallback: 160000,
@@ -10869,22 +11024,24 @@ async function marketStartAction(kind, id) {
             throw new Error(T.marketStale);
           }
           const [bal, allow, qom] = await Promise.all([
-            readUint(QCAW, SEL.balanceOf + encAddr(pwSession.address)),
-            readUint(QCAW, SEL.allowance + encAddr(pwSession.address) + encAddr(CAW_MARKETPLACE)),
-            rpc('eth_getBalance', [pwSession.address, 'latest']).then(h => BigInt(h)),
+            readUint(QCAW, SEL.balanceOf + encAddr(capturedSigner.address)),
+            readUint(QCAW, SEL.allowance + encAddr(capturedSigner.address) + encAddr(CAW_MARKETPLACE)),
+            rpc('eth_getBalance', [capturedSigner.address, 'latest']).then(h => BigInt(h)),
           ]);
           if (bal < price) throw new Error(T.notEnoughQcaw);
           if (qom === 0n) throw new Error(T.tradeGasWarn);
           if (allow !== price) {
             setStatus('<span class="small">' + esc(T.marketApproveQcaw) + '</span>');
-            await sendLocalTx(pwSession.keyBytes, {
+            marketAssertSigner(capturedSigner);
+          await sendLocalTx(capturedSigner.keyBytes, {
               to: QCAW,
               data: buildApproveToCalldata(CAW_MARKETPLACE, price),
               gasFallback: 80000,
             });
           }
           setStatus('<span class="small">' + esc(T.actSending) + '</span>');
-          await sendLocalTx(pwSession.keyBytes, {
+          marketAssertSigner(capturedSigner);
+          await sendLocalTx(capturedSigner.keyBytes, {
             to: CAW_MARKETPLACE,
             data: buildMarketBuyMaxMinDepositCalldata(id, price, minDeposit),
             gasFallback: 320000,
@@ -11291,7 +11448,7 @@ renderPw();
 if (addQuery && walletQuery) { pwView = 'add'; renderPw(); } /* v34: Settings' Add lands here */
 renderComposer();
 pwRestoreSession(); /* v30: revive this tab's saved session, if it is still fresh */
-modRefresh().catch(() => {}); /* v38: the admin list + hidden posts, from boot */
+modEnsureInitial(); /* v38: admin list + hidden posts, gated before first post render */
 /* v13 chrome wiring: the mobile drawer (avatar button, scrim,
    close, Escape), the floating compose button and the sidebar
    Post button (both jump to the home composer — on other views
@@ -11354,7 +11511,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     LANG, T, T_EMBEDDED, CAW_LANGS, CAW_RTL, CAW_LOCALES,
-    decodeActions, parsePostText, b64UrlToHex, metaFromUri,
+    decodeActions, parsePostText, b64UrlToHex, metaFromUri, safeUrl, safeHex64, isEstimateRevertError,
     readCardName, resolveName, resolveNameId, avatarFor,
     cardFor, cardStats, resetCardCacheForTest, linkify, escapeHtml, relTime, fullTimeStr,
     SWIPE_CLAIM_MIN_DX, SWIPE_CLAIM_DOMINANCE, SWIPE_SWITCH_MIN_DX, swipeShouldClaim, swipeTargetMode,

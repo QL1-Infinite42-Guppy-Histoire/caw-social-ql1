@@ -428,8 +428,8 @@ console.log('— v9: linkify + relative time —');
 }
 
 console.log('— v25: version guards (v10 checks, updated values) —');
-ok(enHtml.includes('?v=53') && jaHtml.includes('?v=53'), 'shells reference ?v=53 assets');
-ok(swSrc.includes("caw-view-v53"), 'sw.js cache name is caw-view-v53');
+ok(enHtml.includes('?v=54') && jaHtml.includes('?v=54'), 'shells reference ?v=54 assets');
+ok(swSrc.includes("caw-view-v54"), 'sw.js cache name is caw-view-v54');
 ok(enHtml.includes('rel="preconnect"') && jaHtml.includes('rel="preconnect"'), 'shells preconnect to the RPC + explorer API hosts');
 ok(enHtml.includes('og:title') && jaHtml.includes('og:title'), 'shells carry OGP meta tags');
 
@@ -1210,6 +1210,43 @@ console.log('— v51: CAWname market/search, ETH⇔QL1 development notice, own-p
   ok(viewerSrc.includes('SEL.cawBalanceOf + word(id)') &&
      V.T_EMBEDDED.ja.marketWarnDeposit.includes('買い手へ移ります'),
     'market shows deposited qCAW and warns it moves with the name');
+  ok(viewerSrc.includes('if (fresh.deposit == null)') &&
+     viewerSrc.includes("const minDeposit = kind === 'buy' ? deposit : 0n;") &&
+     !viewerSrc.includes("kind === 'buy' && deposit != null ? deposit : 0n"),
+    'market buy fails closed when deposited qCAW cannot be read (no minDeposit=0)');
+  ok(V.parseAmount('9'.repeat(80)) === null &&
+     V.parseAmountDec('9'.repeat(80), 18) === null,
+    'amount parsers reject values above uint256');
+  ok(V.safeUrl('https://example.com/a.png') === 'https://example.com/a.png' &&
+     V.safeUrl('http://example.com/a.png') === null &&
+     V.safeUrl('javascript:alert(1)') === null &&
+     V.safeUrl('data:text/html,<b>x</b>', { dataImage: true }) === null &&
+     V.safeUrl('data:image/png;base64,AAAA', { dataImage: true }) !== null &&
+     V.safeUrl('//example.com/a.png') === null,
+    'safeUrl is https-only with data:image allowlist');
+  ok(V.safeHex64('0x' + 'AB'.repeat(32)) === '0x' + 'ab'.repeat(32) &&
+     V.safeHex64('0x1234') === null && V.safeHex64('x" onmouseover="y') === null,
+    'href ids/hashes are validated as hex64');
+  ok(V.isEstimateRevertError(Object.assign(new Error('execution reverted'), { rpcCode: 3 })) &&
+     !V.isEstimateRevertError(new Error('fetch failed')),
+    'estimateGas revert aborts, network failure may fall back');
+  ok(viewerSrc.includes('modHiddenCacheLoad()') &&
+     viewerSrc.includes('await modEnsureInitial()') &&
+     viewerSrc.includes('modPurgeHiddenRows()') &&
+     viewerSrc.includes('dataset.senderid'),
+    'hidden posts are cache-seeded, gated, and purged on change');
+  ok(viewerSrc.includes("throw new Error('market detail rpc failed')"),
+    'market detail non-array RPC settles placeholders instead of looping');
+  ok(viewerSrc.includes('localStorage.getItem(WALLETS_STORE_KEY) === raw') &&
+     viewerSrc.includes("throw new Error('wallet-save-failed')"),
+    'wallet save verifies localStorage readback');
+  ok(viewerSrc.includes('marketAssertSigner(capturedSigner)') &&
+     viewerSrc.includes('capturedSigner.keyBytes'),
+    'marketplace signer must equal captured account before signing');
+  ok(V.T.pwSafetyStore.includes('plaintext') &&
+     V.T.pwSafetyStore.includes('sessionStorage') &&
+     V.T_EMBEDDED.ja.pwSafetyStore.includes('平文'),
+    'security copy discloses plaintext unlocked sessionStorage');
   const ownMsg = V.buildMediaMessage({
     action: 'delete-own', nameId: '123', sha256: V.MEDIA_EMPTY_SHA256,
     caw: '0x' + 'ab'.repeat(32), tx: '0x' + 'cd'.repeat(32), ts: 1700000000,
@@ -1430,7 +1467,7 @@ console.log('— v22: BurnHawk + HuntersDEX + the full wallet set —');
   ok((VS.match(/hydrateAttachmentsIn\(/g) || []).length >= 4, 'attachments hydrate in timeline, profile bucket and post detail');
   ok(VS.includes('const filesAtPost = compFiles') && VS.includes('mediaAttach(filesCaw, filesTx, f)'), 'composer snapshots files and uploads after the post lands');
   ok(VS.includes("MEDIA_API + '/v1/profile-media'") && VS.includes("MEDIA_API + '/v1/attach'") && VS.includes("MEDIA_API + '/v1/clear'"), 'uploads go to the signed endpoints');
-  ok(swJs.includes('caw-view-v53'), 'sw cache is caw-view-v53');
+  ok(swJs.includes('caw-view-v54'), 'sw cache is caw-view-v54');
 }
 
 /* ---- v28: plain send out of the posting wallet ----
@@ -2146,7 +2183,7 @@ console.log('— v32: mentions, shortening write-back, drafts, picker, thumbs, o
      srcBody.indexOf('submitLocalAction') < srcBody.indexOf('myMark(pwSession.address, acting.id, MY_KIND_RECAW, a.cawId, true)'),
     'v32: a SuperRecaw records the Recaw once the Recaw leg itself has landed');
   const compRefBody = VS.slice(VS.indexOf('function setComposerRef('), VS.indexOf('function renderComposer() {'));
-  ok(compRefBody.includes('openComposeModal()') && compRefBody.includes("'?compose=' + kind"),
+  ok(compRefBody.includes('openComposeModal()') && compRefBody.includes("'?compose=' + encodeURIComponent(kind)"),
     'v32: reply/quote opens the in-place sheet, with the ?compose= navigation kept as the fallback');
   ok(css32.includes('.x-recaw.on') && css32.includes('.comp-thumb') && css32.includes('.mention-chip') &&
      css32.includes('.name-pick-row') && css32.includes('.comp-cost'),
@@ -2503,11 +2540,11 @@ console.log('— v32: mentions, shortening write-back, drafts, picker, thumbs, o
     };
     const cnt = { dataset: { raw: '2' }, textContent: '2' };
     const card1 = mkCard(cnt), card2 = mkCard(null);
-    const paint = new Function('document', 'fmtCount',
+    const paint = new Function('document', 'fmtCount', 'safeHex64',
       pmSrc + '\nreturn paintMyRecaw;')(
       { querySelectorAll: () => [card1, card2],
         createElement: () => ({ className: '', dataset: {}, textContent: '' }) },
-      n => String(n));
+      n => String(n), V.safeHex64);
     paint(CID32);
     ok(card1._rb._on === 'on' && cnt.dataset.raw === '3' && cnt.textContent === '3' &&
        card1._rb.dataset.myrecaw === '1' && card2._rb._added && card2._rb._added.textContent === '1',
@@ -2525,11 +2562,11 @@ console.log('— v32: mentions, shortening write-back, drafts, picker, thumbs, o
       insertBefore(c, ref) { const i = ref ? tl.children.indexOf(ref) : -1;
         if (i >= 0) tl.children.splice(i, 0, c); else tl.children.unshift(c); },
       get firstChild() { return tl.children[0] || null; } };
-    const api = new Function('$', 'tlMode', 'rowFor', 'hydrateAttachmentsIn',
+    const api = new Function('$', 'tlMode', 'rowFor', 'hydrateAttachmentsIn', 'safeHex64',
       d4Src + '\nreturn { noteOwnPost, reconcileOwnPosts, insertOwnPostIntoFeed, ' +
       'pending: () => [...pendingOwn.keys()] };')(
       id => (id === 'timeline' ? tl : null), 'latest',
-      async a => ({ _for: a.cawId }), async () => {});
+      async a => ({ _for: a.cawId }), async () => {}, V.safeHex64);
     const item = { hash: '0xAB', cawId: CID32, type: 0, text: 'mine' };
     api.noteOwnPost(item);
     ok(api.pending().length === 1 && api.pending()[0] === '0xab',
@@ -3163,8 +3200,8 @@ console.log('— v36: twenty languages + RTL (M14) —');
     const rtl = B.RTL_LANGS.includes(code);
     ok(html.includes('<html lang="' + code + '" dir="' + (rtl ? 'rtl' : 'ltr') + '">'),
       'v36 M14: ' + code + '.html declares lang=' + code + ' dir=' + (rtl ? 'rtl' : 'ltr'));
-    ok(html.includes('viewer.js?v=53') && html.includes('style.css?v=53') && html.includes('__cawViewerBooted'),
-      'v36 M14: ' + code + '.html loads the v53 assets + watchdog');
+    ok(html.includes('viewer.js?v=54') && html.includes('style.css?v=54') && html.includes('__cawViewerBooted'),
+      'v36 M14: ' + code + '.html loads the v54 assets + watchdog');
     ok([...html.matchAll(/data-nav="([^"]+)"/g)].map(m => m[1]).join(',') === enNavSeq,
       'v36 M14: ' + code + '.html nav rows match the en shell, row for row');
     ok((html.match(/class="lang-slot"/g) || []).length === 2,
@@ -3174,8 +3211,8 @@ console.log('— v36: twenty languages + RTL (M14) —');
     if (rtl) ok(html.includes('>→<') && !html.includes('>←<'), 'v36 M14: ' + code + '.html back arrows point forward (RTL)');
     else ok(html.includes('>←<'), 'v36 M14: ' + code + '.html back arrows point back');
     if (code !== 'en' && code !== 'ja') {
-      const at = html.indexOf('dict-' + code + '.js?v=53');
-      ok(at >= 0 && at < html.indexOf('viewer.js?v=53'),
+      const at = html.indexOf('dict-' + code + '.js?v=54');
+      ok(at >= 0 && at < html.indexOf('viewer.js?v=54'),
         'v36 M14: ' + code + '.html loads its dict before viewer.js');
       ok(!html.includes('var ja ='), 'v36 M14: ' + code + '.html theme script has its labels baked in');
     }
@@ -3689,7 +3726,7 @@ console.log('— v40: attachment images never rendered (nested .pfoot insertBefo
   const URL40 = 'https://media.example/media/' + 'cd'.repeat(32) + '.jpg';
   const doc40 = { createElement: tag => new El40(tag) };
   const fetch40 = async () => ({ ok: true, json: async () => ({ media: { [CAW40]: [{ url: URL40, size: 3 }] } }) });
-  const hydrate40 = new Function('document', 'fetch', 'T',
+  const hydrate40 = new Function('document', 'fetch', 'T', 'safeUrl',
     'let modRole = null;\nconst modHiddenMedia = new Map();\n' +
     slice40('async function fetchTimeout', '\nlet rpcSeq') + '\n' +
     viewerSrc.match(/const MEDIA_API = '[^']*';/)[0] + '\n' +
@@ -3699,7 +3736,7 @@ console.log('— v40: attachment images never rendered (nested .pfoot insertBefo
     slice40('function modSwapAttachCtl', '\nfunction modDecorateAttach') + '\n' +
     slice40('function modDecorateAttach', '\nfunction modConfirmAttach') + '\n' +
     slice40('async function hydrateAttachmentsIn', '\nfunction mediaSettingRow') +
-    '\nreturn { hydrateAttachmentsIn };')(doc40, fetch40, {});
+    '\nreturn { hydrateAttachmentsIn };')(doc40, fetch40, {}, V.safeUrl);
   /* the card exactly as postCard builds it: .pfoot nested in .pbody */
   const root40 = new El40('div');
   const row40 = new El40('div'); row40.className = 'post'; row40.dataset.cawid = CAW40;
