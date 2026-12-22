@@ -126,7 +126,7 @@ window.__CAW_T = {
  "pwPasswordShort": "请使用至少 10 个字符。",
  "pwPasswordMismatch": "两次输入的密码不一样。",
  "pwSaveBtn": "完成",
- "pwImportExplain": "输入你想使用的钱包的秘密词语（或私钥）。它们不会离开这部手机。",
+ "pwImportExplain": "输入你想使用的钱包的秘密词语（或私钥）。它们不会离开这部手机。 While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
  "pwImportPh": "恢复短语，或私钥 (0x…)",
  "pwImportInvalid": "看起来不对——检查单词（或密钥）后再试一次。",
  "pwImportBadKey": "这个密钥好像不对，请检查一下。",

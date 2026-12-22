@@ -126,7 +126,7 @@ window.__CAW_T = {
  "pwPasswordShort": "Bitte nutze mindestens 10 Zeichen.",
  "pwPasswordMismatch": "Die beiden Passwörter sind verschieden.",
  "pwSaveBtn": "Fertig",
- "pwImportExplain": "Gib die geheimen Wörter (oder einen privaten Schlüssel) des Wallets ein, das du nutzen willst. Sie verlassen dieses Telefon nie.",
+ "pwImportExplain": "Gib die geheimen Wörter (oder einen privaten Schlüssel) des Wallets ein, das du nutzen willst. Sie verlassen dieses Telefon nie. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
  "pwImportPh": "Wiederherstellungsphrase oder ein privater Schlüssel (0x…)",
  "pwImportInvalid": "Das sieht nicht richtig aus — prüfe die Wörter (oder den Schlüssel) und versuche es erneut.",
  "pwImportBadKey": "Dieser Schlüssel sieht nicht richtig aus. Bitte prüfe ihn.",

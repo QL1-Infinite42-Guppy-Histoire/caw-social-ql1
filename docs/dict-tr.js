@@ -126,7 +126,7 @@ window.__CAW_T = {
  "pwPasswordShort": "Lütfen en az 10 karakter kullan.",
  "pwPasswordMismatch": "İki parola birbirinden farklı.",
  "pwSaveBtn": "Bitti",
- "pwImportExplain": "Kullanmak istediğin cüzdanın gizli kelimelerini (veya özel anahtarını) yaz. Bunlar bu telefondan asla çıkmaz.",
+ "pwImportExplain": "Kullanmak istediğin cüzdanın gizli kelimelerini (veya özel anahtarını) yaz. Bunlar bu telefondan asla çıkmaz. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
  "pwImportPh": "kurtarma ifadesi veya bir özel anahtar (0x…)",
  "pwImportInvalid": "Bu doğru görünmüyor — kelimeleri (veya anahtarı) kontrol edip tekrar deneyin.",
  "pwImportBadKey": "Bu anahtar doğru görünmüyor. Lütfen kontrol et.",

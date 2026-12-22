@@ -126,7 +126,7 @@ window.__CAW_T = {
  "pwPasswordShort": "Użyj co najmniej 10 znaków.",
  "pwPasswordMismatch": "Oba hasła się różnią.",
  "pwSaveBtn": "Gotowe",
- "pwImportExplain": "Wpisz tajne słowa (lub klucz prywatny) portfela, którego chcesz używać. Nigdy nie opuszczają tego telefonu.",
+ "pwImportExplain": "Wpisz tajne słowa (lub klucz prywatny) portfela, którego chcesz używać. Nigdy nie opuszczają tego telefonu. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
  "pwImportPh": "fraza odzyskiwania lub klucz prywatny (0x…)",
  "pwImportInvalid": "To nie wygląda dobrze — sprawdź słowa (lub klucz) i spróbuj ponownie.",
  "pwImportBadKey": "Ten klucz nie wygląda dobrze. Sprawdź go.",

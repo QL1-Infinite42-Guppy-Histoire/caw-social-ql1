@@ -126,7 +126,7 @@ window.__CAW_T = {
  "pwPasswordShort": "استخدم 10 أحرف على الأقل.",
  "pwPasswordMismatch": "كلمتا المرور مختلفتان.",
  "pwSaveBtn": "تم",
- "pwImportExplain": "اكتب الكلمات السرية (أو مفتاحًا خاصًا) للمحفظة التي تريد استخدامها. إنها لا تغادر هذا الهاتف أبدًا.",
+ "pwImportExplain": "اكتب الكلمات السرية (أو مفتاحًا خاصًا) للمحفظة التي تريد استخدامها. إنها لا تغادر هذا الهاتف أبدًا. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
  "pwImportPh": "عبارة الاسترداد، أو مفتاح خاص (0x…)",
  "pwImportInvalid": "هذا لا يبدو صحيحاً — تحقق من الكلمات (أو المفتاح) وحاول مجدداً.",
  "pwImportBadKey": "ذلك المفتاح لا يبدو صحيحًا. تحقق منه.",

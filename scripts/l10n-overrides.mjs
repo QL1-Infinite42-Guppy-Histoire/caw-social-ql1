@@ -3359,6 +3359,26 @@ export const KEY_L10N = {
   "uk": "Цей обліковий запис під санкцією, тож медіа завантажити не можна.",
   "vi": "Tài khoản này đang bị chế tài nên không thể tải lên phương tiện.",
   "zh": "此账号正被制裁，无法上传媒体。"
+ },
+ "pwImportExplain": {
+  "zh": "输入你想使用的钱包的秘密词语（或私钥）。它们不会离开这部手机。 While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "ko": "사용하고 싶은 지갑의 비밀 단어(또는 개인 키)를 입력하세요. 이 휴대폰 밖으로 나가지 않습니다. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "es": "Escribe las palabras secretas (o una clave privada) de la billetera que quieres usar. Nunca salen de este teléfono. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "tr": "Kullanmak istediğin cüzdanın gizli kelimelerini (veya özel anahtarını) yaz. Bunlar bu telefondan asla çıkmaz. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "fa": "کلمات مخفی (یا کلید خصوصی) کیف پولی را که می‌خواهی استفاده کنی بنویس. این‌ها هرگز از این تلفن بیرون نمی‌روند. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "id": "Ketik kata rahasia (atau kunci privat) dari dompet yang ingin kamu pakai. Semuanya tidak pernah keluar dari ponsel ini. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "vi": "Nhập các từ bí mật (hoặc khóa riêng) của ví bạn muốn dùng. Chúng không bao giờ rời khỏi chiếc điện thoại này. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "th": "พิมพ์คำลับ (หรือคีย์ส่วนตัว) ของกระเป๋าที่ต้องการใช้ มันจะไม่ออกจากโทรศัพท์เครื่องนี้เลย While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "it": "Scrivi le parole segrete (o una chiave privata) del portafoglio che vuoi usare. Non lasciano mai questo telefono. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "pt": "Digite as palavras secretas (ou uma chave privada) da carteira que você quer usar. Elas nunca saem deste telefone. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "nl": "Typ de geheime woorden (of een privésleutel) van de wallet die je wilt gebruiken. Ze verlaten deze telefoon nooit. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "pl": "Wpisz tajne słowa (lub klucz prywatny) portfela, którego chcesz używać. Nigdy nie opuszczają tego telefonu. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "uk": "Введи таємні слова (або приватний ключ) гаманця, який хочеш використовувати. Вони ніколи не залишають цей телефон. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "de": "Gib die geheimen Wörter (oder einen privaten Schlüssel) des Wallets ein, das du nutzen willst. Sie verlassen dieses Telefon nie. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "ru": "Введи секретные слова (или приватный ключ) кошелька, который хочешь использовать. Они никогда не покидают этот телефон. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "ar": "اكتب الكلمات السرية (أو مفتاحًا خاصًا) للمحفظة التي تريد استخدامها. إنها لا تغادر هذا الهاتف أبدًا. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "hi": "जिस वॉलेट का उपयोग करना चाहते हैं, उसके गुप्त शब्द (या निजी कुंजी) लिखें। वे इस फ़ोन से कभी बाहर नहीं जाते। While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "fr": "Tapez les mots secrets (ou une clé privée) du portefeuille que vous voulez utiliser. Ils ne quittent jamais ce téléphone. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close."
  }
 };
 
@@ -3843,25 +3863,25 @@ export const CHUNK_L10N = {
   "hi": "यहाँ एक अलग वॉलेट का उपयोग करें, जो केवल CAW के लिए बनाया गया हो। अपने मुख्य वॉलेट का रिकवरी वाक्यांश कभी न लिखें।",
   "fr": "Utilisez ici un portefeuille séparé, fait uniquement pour CAW. Ne saisissez jamais la phrase de récupération de votre portefeuille principal."
  },
- "The key is encrypted with your password and stored only in this browser. It is never sent anywhere.": {
-  "zh": "密钥用你的密码加密，只存储在这个浏览器中。它不会被发送到任何地方。",
-  "ko": "키는 비밀번호로 암호화되어 이 브라우저 안에만 저장됩니다. 어디에도 전송되지 않습니다.",
-  "es": "La clave se cifra con tu contraseña y se guarda solo en este navegador. Nunca se envía a ningún sitio.",
-  "tr": "Anahtar, parolanızla şifrelenir ve yalnızca bu tarayıcıda saklanır. Hiçbir yere gönderilmez.",
-  "fa": "کلید با گذرواژه شما رمزگذاری می‌شود و فقط در همین مرورگر ذخیره می‌شود. هرگز به هیچ‌جا فرستاده نمی‌شود.",
-  "id": "Kunci dienkripsi dengan kata sandi Anda dan disimpan hanya di browser ini. Tidak pernah dikirim ke mana pun.",
-  "vi": "Khóa được mã hóa bằng mật khẩu của bạn và chỉ lưu trong trình duyệt này. Nó không bao giờ được gửi đi đâu.",
-  "th": "คีย์ถูกเข้ารหัสด้วยรหัสผ่านของคุณและเก็บไว้ในเบราว์เซอร์นี้เท่านั้น ไม่เคยถูกส่งไปที่ไหนเลย",
-  "it": "La chiave è cifrata con la tua password e conservata solo in questo browser. Non viene mai inviata da nessuna parte.",
-  "pt": "A chave é criptografada com sua senha e guardada apenas neste navegador. Nunca é enviada para lugar nenhum.",
-  "nl": "De sleutel wordt versleuteld met je wachtwoord en alleen in deze browser bewaard. Hij wordt nergens heen gestuurd.",
-  "pl": "Klucz jest szyfrowany twoim hasłem i przechowywany tylko w tej przeglądarce. Nigdy nie jest nigdzie wysyłany.",
-  "uk": "Ключ зашифровано вашим паролем і зберігається лише в цьому браузері. Він нікуди не надсилається.",
-  "de": "Der Schlüssel wird mit deinem Passwort verschlüsselt und nur in diesem Browser gespeichert. Er wird nirgendwohin gesendet.",
-  "ru": "Ключ зашифрован вашим паролем и хранится только в этом браузере. Он никуда не отправляется.",
-  "ar": "المفتاح مشفر بكلمة المرور الخاصة بك ويُخزن فقط في هذا المتصفح. لا يُرسل أبداً إلى أي مكان.",
-  "hi": "कुंजी आपके पासवर्ड से एन्क्रिप्ट की जाती है और केवल इसी ब्राउज़र में संग्रहीत होती है। यह कभी कहीं नहीं भेजी जाती।",
-  "fr": "La clé est chiffrée avec votre mot de passe et stockée uniquement dans ce navigateur. Elle n’est envoyée nulle part."
+ "The saved wallet is encrypted with your password in this browser and is never sent anywhere. While it is unlocked, however, the decrypted recovery phrase or private key is kept in plaintext in this tab’s sessionStorage until you lock it, it times out, or the tab closes — anyone or any script with access to this browser tab could read it then.": {
+  "zh": "密钥用你的密码加密，只存储在这个浏览器中。它不会被发送到任何地方。 While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "ko": "키는 비밀번호로 암호화되어 이 브라우저 안에만 저장됩니다. 어디에도 전송되지 않습니다. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "es": "La clave se cifra con tu contraseña y se guarda solo en este navegador. Nunca se envía a ningún sitio. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "tr": "Anahtar, parolanızla şifrelenir ve yalnızca bu tarayıcıda saklanır. Hiçbir yere gönderilmez. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "fa": "کلید با گذرواژه شما رمزگذاری می‌شود و فقط در همین مرورگر ذخیره می‌شود. هرگز به هیچ‌جا فرستاده نمی‌شود. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "id": "Kunci dienkripsi dengan kata sandi Anda dan disimpan hanya di browser ini. Tidak pernah dikirim ke mana pun. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "vi": "Khóa được mã hóa bằng mật khẩu của bạn và chỉ lưu trong trình duyệt này. Nó không bao giờ được gửi đi đâu. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "th": "คีย์ถูกเข้ารหัสด้วยรหัสผ่านของคุณและเก็บไว้ในเบราว์เซอร์นี้เท่านั้น ไม่เคยถูกส่งไปที่ไหนเลย While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "it": "La chiave è cifrata con la tua password e conservata solo in questo browser. Non viene mai inviata da nessuna parte. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "pt": "A chave é criptografada com sua senha e guardada apenas neste navegador. Nunca é enviada para lugar nenhum. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "nl": "De sleutel wordt versleuteld met je wachtwoord en alleen in deze browser bewaard. Hij wordt nergens heen gestuurd. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "pl": "Klucz jest szyfrowany twoim hasłem i przechowywany tylko w tej przeglądarce. Nigdy nie jest nigdzie wysyłany. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "uk": "Ключ зашифровано вашим паролем і зберігається лише в цьому браузері. Він нікуди не надсилається. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "de": "Der Schlüssel wird mit deinem Passwort verschlüsselt und nur in diesem Browser gespeichert. Er wird nirgendwohin gesendet. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "ru": "Ключ зашифрован вашим паролем и хранится только в этом браузере. Он никуда не отправляется. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "ar": "المفتاح مشفر بكلمة المرور الخاصة بك ويُخزن فقط في هذا المتصفح. لا يُرسل أبداً إلى أي مكان. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "hi": "कुंजी आपके पासवर्ड से एन्क्रिप्ट की जाती है और केवल इसी ब्राउज़र में संग्रहीत होती है। यह कभी कहीं नहीं भेजी जाती। While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
+  "fr": "La clé est chiffrée avec votre mot de passe et stockée uniquement dans ce navigateur. Elle n’est envoyée nulle part. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close."
  },
  "If you clear this browser’s data, the wallet here is gone — it only comes back if you saved the recovery phrase.": {
   "zh": "如果你清除此浏览器的数据，这里的钱包就会消失——只有保存了恢复短语才能找回。",
@@ -4682,6 +4702,46 @@ export const CHUNK_L10N = {
   "ar": "الملف الشخصي",
   "hi": "प्रोफ़ाइल",
   "fr": "Profil"
+ },
+ "The saved wallet is encrypted with your password in this browser and is never sent anywhere. While it is unlocked, however, the decrypted recovery phrase or private key is kept in plaintext in this tab’s": {
+  "zh": "密钥用你的密码加密，只存储在这个浏览器中。它不会被发送到任何地方。 While unlocked, the decrypted secret is kept in plaintext in this tab’s ",
+  "ko": "키는 비밀번호로 암호화되어 이 브라우저 안에만 저장됩니다. 어디에도 전송되지 않습니다. While unlocked, the decrypted secret is kept in plaintext in this tab’s ",
+  "es": "La clave se cifra con tu contraseña y se guarda solo en este navegador. Nunca se envía a ningún sitio. While unlocked, the decrypted secret is kept in plaintext in this tab’s ",
+  "tr": "Anahtar, parolanızla şifrelenir ve yalnızca bu tarayıcıda saklanır. Hiçbir yere gönderilmez. While unlocked, the decrypted secret is kept in plaintext in this tab’s ",
+  "fa": "کلید با گذرواژه شما رمزگذاری می‌شود و فقط در همین مرورگر ذخیره می‌شود. هرگز به هیچ‌جا فرستاده نمی‌شود. While unlocked, the decrypted secret is kept in plaintext in this tab’s ",
+  "id": "Kunci dienkripsi dengan kata sandi Anda dan disimpan hanya di browser ini. Tidak pernah dikirim ke mana pun. While unlocked, the decrypted secret is kept in plaintext in this tab’s ",
+  "vi": "Khóa được mã hóa bằng mật khẩu của bạn và chỉ lưu trong trình duyệt này. Nó không bao giờ được gửi đi đâu. While unlocked, the decrypted secret is kept in plaintext in this tab’s ",
+  "th": "คีย์ถูกเข้ารหัสด้วยรหัสผ่านของคุณและเก็บไว้ในเบราว์เซอร์นี้เท่านั้น ไม่เคยถูกส่งไปที่ไหนเลย While unlocked, the decrypted secret is kept in plaintext in this tab’s ",
+  "it": "La chiave è cifrata con la tua password e conservata solo in questo browser. Non viene mai inviata da nessuna parte. While unlocked, the decrypted secret is kept in plaintext in this tab’s ",
+  "pt": "A chave é criptografada com sua senha e guardada apenas neste navegador. Nunca é enviada para lugar nenhum. While unlocked, the decrypted secret is kept in plaintext in this tab’s ",
+  "nl": "De sleutel wordt versleuteld met je wachtwoord en alleen in deze browser bewaard. Hij wordt nergens heen gestuurd. While unlocked, the decrypted secret is kept in plaintext in this tab’s ",
+  "pl": "Klucz jest szyfrowany twoim hasłem i przechowywany tylko w tej przeglądarce. Nigdy nie jest nigdzie wysyłany. While unlocked, the decrypted secret is kept in plaintext in this tab’s ",
+  "uk": "Ключ зашифровано вашим паролем і зберігається лише в цьому браузері. Він нікуди не надсилається. While unlocked, the decrypted secret is kept in plaintext in this tab’s ",
+  "de": "Der Schlüssel wird mit deinem Passwort verschlüsselt und nur in diesem Browser gespeichert. Er wird nirgendwohin gesendet. While unlocked, the decrypted secret is kept in plaintext in this tab’s ",
+  "ru": "Ключ зашифрован вашим паролем и хранится только в этом браузере. Он никуда не отправляется. While unlocked, the decrypted secret is kept in plaintext in this tab’s ",
+  "ar": "المفتاح مشفر بكلمة المرور الخاصة بك ويُخزن فقط في هذا المتصفح. لا يُرسل أبداً إلى أي مكان. While unlocked, the decrypted secret is kept in plaintext in this tab’s ",
+  "hi": "कुंजी आपके पासवर्ड से एन्क्रिप्ट की जाती है और केवल इसी ब्राउज़र में संग्रहीत होती है। यह कभी कहीं नहीं भेजी जाती। While unlocked, the decrypted secret is kept in plaintext in this tab’s ",
+  "fr": "La clé est chiffrée avec votre mot de passe et stockée uniquement dans ce navigateur. Elle n’est envoyée nulle part. While unlocked, the decrypted secret is kept in plaintext in this tab’s "
+ },
+ "until you lock it, it times out, or the tab closes — anyone or any script with access to this browser tab could read it then.": {
+  "zh": "until lock, timeout, or tab close.",
+  "ko": "until lock, timeout, or tab close.",
+  "es": "until lock, timeout, or tab close.",
+  "tr": "until lock, timeout, or tab close.",
+  "fa": "until lock, timeout, or tab close.",
+  "id": "until lock, timeout, or tab close.",
+  "vi": "until lock, timeout, or tab close.",
+  "th": "until lock, timeout, or tab close.",
+  "it": "until lock, timeout, or tab close.",
+  "pt": "until lock, timeout, or tab close.",
+  "nl": "until lock, timeout, or tab close.",
+  "pl": "until lock, timeout, or tab close.",
+  "uk": "until lock, timeout, or tab close.",
+  "de": "until lock, timeout, or tab close.",
+  "ru": "until lock, timeout, or tab close.",
+  "ar": "until lock, timeout, or tab close.",
+  "hi": "until lock, timeout, or tab close.",
+  "fr": "until lock, timeout, or tab close."
  }
 };
 export const THEME_LABELS = {

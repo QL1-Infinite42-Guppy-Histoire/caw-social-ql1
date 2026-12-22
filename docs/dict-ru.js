@@ -126,7 +126,7 @@ window.__CAW_T = {
  "pwPasswordShort": "Используй не меньше 10 символов.",
  "pwPasswordMismatch": "Оба пароля разные.",
  "pwSaveBtn": "Готово",
- "pwImportExplain": "Введи секретные слова (или приватный ключ) кошелька, который хочешь использовать. Они никогда не покидают этот телефон.",
+ "pwImportExplain": "Введи секретные слова (или приватный ключ) кошелька, который хочешь использовать. Они никогда не покидают этот телефон. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
  "pwImportPh": "фраза восстановления или приватный ключ (0x…)",
  "pwImportInvalid": "Это выглядит неправильно — проверьте слова (или ключ) и попробуйте ещё раз.",
  "pwImportBadKey": "Этот ключ выглядит неправильно. Проверь его.",

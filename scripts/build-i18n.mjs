@@ -90,7 +90,7 @@ export const MANUAL = {
      pwPasswordMismatch are unchanged and stay mapped. */
   pwPassword2Ph: 'wallet.pw2Ph',
   pwPasswordMismatch: 'wallet.pwMismatch',
-  pwSaveBtn: 'wallet.done', pwImportExplain: 'wallet.importDesc',
+  pwSaveBtn: 'wallet.done',
   pwImportBadKey: 'wallet.badKey', pwImportBadWords: 'wallet.badWords',
   pwCreateAddrLbl: 'wallet.address', pwWalletKindPhrase: 'wallets.kindWords',
   pwWalletsTitle: 'wallets.title', pwAmtTapHint: 'card.tapHint',

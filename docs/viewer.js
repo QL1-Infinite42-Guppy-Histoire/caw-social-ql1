@@ -194,7 +194,7 @@ const T_EMBEDDED = {
     pwPasswordShort: 'Please use a password of 10 or more characters.',
     pwPasswordMismatch: 'The two passwords do not match.',
     pwSaveBtn: 'Save this wallet',
-    pwImportExplain: 'Type a recovery phrase (12 or 24 words) or a private key. It will be encrypted with a password you set next, and stored only in this browser.',
+    pwImportExplain: 'Type a recovery phrase (12 or 24 words) or a private key. It will be encrypted with a password you set next and stored in this browser. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.',
     pwImportPh: 'recovery phrase, or a private key (0x…)',
     pwImportInvalid: 'That does not look right — check the words (or the key) and try again.',
     /* v34 (M6/D18): multi-wallet + the app's specific import
@@ -627,7 +627,7 @@ const T_EMBEDDED = {
     pwPasswordShort: '10文字以上にしてください。',
     pwPasswordMismatch: '2つのパスワードが一致しません。',
     pwSaveBtn: 'このウォレットを保存する',
-    pwImportExplain: '復元フレーズ（12語または24語）か、秘密鍵を入力してください。次に決めるパスワードで暗号化して、このブラウザの中にだけ保存します。',
+    pwImportExplain: '復元フレーズ（12語または24語）か、秘密鍵を入力してください。次に決めるパスワードで暗号化して、このブラウザに保存します。開いている間は、復号された秘密がこのタブのsessionStorageに平文で残り、閉じる、時間切れになる、タブを閉じるまで続きます。',
     pwImportPh: '復元フレーズ、または秘密鍵（0x…）',
     pwImportInvalid: 'うまく読み取れませんでした。語句（または鍵）を確認してもう一度どうぞ。',
     /* v34 (M6/D18): マルチウォレット＋アプリ側の具体的な
@@ -1195,7 +1195,17 @@ function safeUrl(url, opts) {
       /^data:image\/(?:png|jpeg|gif|webp|svg\+xml)(?:;[^,]*)?,/i.test(raw)) return raw;
   try {
     const u = new URL(raw);
-    return u.protocol === 'https:' ? u.href : null;
+    return u.protocol === 'https:' && !u.username && !u.password ? u.href : null;
+  } catch (e) { return null; }
+}
+function safeMediaUrl(url) {
+  const u = safeUrl(url);
+  if (!u) return null;
+  try {
+    const parsed = new URL(u);
+    const mediaHost = new URL(MEDIA_API).host;
+    return parsed.host === mediaHost &&
+      /^\/media\/[0-9a-f]{64}\.[a-z0-9]+$/i.test(parsed.pathname) ? u : null;
   } catch (e) { return null; }
 }
 const isHex64 = v => /^0x[0-9a-fA-F]{64}$/.test(String(v || ''));
@@ -1459,7 +1469,7 @@ function avatarFor(idIn) {
      image; when the media server is unreachable or has no icon,
      mediaFor resolves null and the card image shows, as before. */
   return Promise.all([cardFor(idIn), mediaFor(idIn)])
-    .then(([c, m]) => safeUrl(m && m.icon && m.icon.url, { dataImage: true }) || safeUrl(c.image, { dataImage: true }));
+    .then(([c, m]) => safeMediaUrl(m && m.icon && m.icon.url) || safeUrl(c.image, { dataImage: true }));
 }
 
 /* ---------- getting a name: the check + the calldata (v11) ----------
@@ -3960,8 +3970,9 @@ function feedCacheLoad() {
 function isEstimateRevertError(e) {
   if (!e) return false;
   const msg = String(e.message || e).toLowerCase();
-  return e.rpcCode === 3 || msg.includes('execution reverted') ||
-    msg.includes('revert') || msg.includes('insufficient funds');
+  return e.rpcCode === 3 || !!e.rpcData || msg.includes('execution reverted') ||
+    msg.includes('revert') || msg.includes('insufficient funds') ||
+    msg.includes('gas required exceeds') || msg.includes('invalid opcode');
 }
 /* The local wallet's ONLY broadcast path: builds, signs and
    sends one raw transaction from the in-page key on the
@@ -4092,7 +4103,7 @@ function mediaFor(idIn) {
   if (!mediaCache.has(key)) {
     const failedAt = mediaFailAt.get(key);
     if (failedAt != null && Date.now() - failedAt < MEDIA_FAIL_TTL_MS) return Promise.resolve(null);
-    const p = fetchTimeout(MEDIA_API + '/v1/profile/' + key, null, 15000)
+    const p = fetchTimeout(MEDIA_API + '/v1/profile/' + encodeURIComponent(key), null, 15000)
       .then(r => (r.ok ? r.json() : null))
       .then(j => (j && (j.icon || j.header || j.audio)) ? j : null)
       .catch(() => null)
@@ -4430,11 +4441,11 @@ setInterval(() => { hydrateAttachmentsIn(document).catch(() => {}); }, 20000);
 async function hydrateAttachmentsIn(root) {
   if (!root || !root.querySelectorAll) return;
   const els = [...root.querySelectorAll('[data-cawid]')].filter(el => !el.querySelector('.post-media'));
-  const ids = [...new Set(els.map(el => el.dataset.cawid.toLowerCase()))].slice(0, 50);
+  const ids = [...new Set(els.map(el => safeHex64(el.dataset.cawid)).filter(Boolean))].slice(0, 50);
   if (!ids.length) { modDecorateAttach(root); return; }
   let j = null;
   try {
-    const res = await fetchTimeout(MEDIA_API + '/v1/posts?caw=' + ids.join(','), null, 15000);
+    const res = await fetchTimeout(MEDIA_API + '/v1/posts?caw=' + ids.map(encodeURIComponent).join(','), null, 15000);
     if (res.ok) j = await res.json();
   } catch (e) { return; }
   if (!j || !j.media) return;
@@ -4444,7 +4455,7 @@ async function hydrateAttachmentsIn(root) {
     const div = document.createElement('div');
     div.className = 'post-media n' + Math.min(list.length, 4);
     div.innerHTML = list.map(m => {
-      const u = safeUrl(m && m.url, { dataImage: true });
+      const u = safeMediaUrl(m && m.url);
       return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(u) + '" alt=""></a>' : '';
     }).join('');
     /* v40 fix: .pfoot is nested inside .pbody, NOT a direct child
@@ -4499,7 +4510,7 @@ async function applyProfileMedia(id) {
   if (!head || !profileState || String(profileState.id) !== String(id)) return;
   const prevMedia = document.getElementById('profMedia');
   if (prevMedia) prevMedia.remove(); /* v38: moderation ops re-run this; never stack slots */
-  const headerUrl = safeUrl(m && m.header && m.header.url, { dataImage: true });
+  const headerUrl = safeMediaUrl(m && m.header && m.header.url);
   if (headerUrl) {
     const band = head.querySelector('.pband');
     if (band) band.innerHTML = '<img class="pband-img" src="' + esc(headerUrl) + '" alt="">';
@@ -4507,7 +4518,7 @@ async function applyProfileMedia(id) {
   const chips = head.querySelector('.chips');
   if (!chips) return;
   let html = '';
-  const audioUrl = safeUrl(m && m.audio && m.audio.url);
+  const audioUrl = safeMediaUrl(m && m.audio && m.audio.url);
   if (audioUrl) {
     /* v37 (B-PR2): the app's AudioChip — one outlined pill
        (play/pause glyph + label) driving a hidden Audio
@@ -5257,9 +5268,8 @@ async function shortenViaCawl(url) {
     });
     if (!res.ok) return null;
     const data = await res.json();
-    return data && typeof data.short === 'string'
-      ? safeUrl(data.short)
-      : null;
+    const short = data && typeof data.short === 'string' ? safeUrl(data.short) : null;
+    return short && new URL(short).host === 'c.qql1.com' ? short : null;
   } catch (e) {
     return null;
   }
@@ -7551,7 +7561,7 @@ function renderSettings() {
     '<div class="menu-list">' +
     CAW_LANGS.map(l => l.code === LANG
       ? '<span class="menu-row lang-on"><span>' + esc(l.label) + '</span><span class="set-check">✓</span></span>'
-      : '<a class="menu-row" href="' + l.code + '.html' + langQ + '"><span>' + esc(l.label) + '</span><span>' + chev + '</span></a>').join('') +
+      : '<a class="menu-row" href="' + l.code + '.html' + esc(langQ) + '"><span>' + esc(l.label) + '</span><span>' + chev + '</span></a>').join('') +
     '</div></div>';
   if (pwSession) {
     h += '<div class="pw-card"><h3 class="detail-h">' + esc(T.setAddressLbl) + '</h3>' +
@@ -10818,8 +10828,7 @@ async function marketVerifyMarketplace() {
 }
 function marketAssertSigner(captured) {
   if (!pwSession || !captured ||
-      pwSession.address.toLowerCase() !== captured.address.toLowerCase() ||
-      pwSession.keyBytes !== captured.keyBytes) {
+      pwSession.address.toLowerCase() !== captured.address.toLowerCase()) {
     throw new Error(T.marketStale);
   }
   return pwSession;
@@ -10859,7 +10868,7 @@ async function marketStartAction(kind, id) {
     location.href = pageFile + '?wallet=1&next=market';
     return;
   }
-  const capturedSigner = { address: pwSession.address, keyBytes: pwSession.keyBytes };
+  const capturedSigner = { address: pwSession.address, keyBytes: pwSession.keyBytes.slice() };
   const name = nameDir.names[id] || ('#' + id);
   let price = null;
   if (kind === 'list' || kind === 'update') {
@@ -10947,6 +10956,7 @@ async function marketStartAction(kind, id) {
       new Date(Number(listing.expiresAt) * 1000).toLocaleString()]);
   }
   lines.push([T.marketFeeFree, '0 qCAW']);
+  lines.push([T.pwAddressLbl, shortAddr(capturedSigner.address)]);
   if (kind === 'buy') lines.push([T.marketSeller, shortAddr(listing.seller)]);
   const warnings = [];
   if (kind === 'list' || kind === 'update') warnings.push(T.marketWarnNoDepositWhileListed);
@@ -11048,6 +11058,7 @@ async function marketStartAction(kind, id) {
           });
         }
       } finally {
+        capturedSigner.keyBytes.fill(0);
         marketState.busy = false;
       }
     },
@@ -11427,7 +11438,7 @@ function wireLangPickers() {
       '<div class="lang-list" hidden>' +
       CAW_LANGS.map(l => l.code === LANG
         ? '<span class="lang-it on"><span>' + esc(l.label) + '</span><span class="set-check">✓</span></span>'
-        : '<a class="lang-it" href="' + l.code + '.html' + suffix + '"><span>' + esc(l.label) + '</span></a>').join('') +
+        : '<a class="lang-it" href="' + l.code + '.html' + esc(suffix) + '"><span>' + esc(l.label) + '</span></a>').join('') +
       '</div>';
     const btn = slot.querySelector('.lang-btn');
     const list = slot.querySelector('.lang-list');
@@ -11511,7 +11522,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     LANG, T, T_EMBEDDED, CAW_LANGS, CAW_RTL, CAW_LOCALES,
-    decodeActions, parsePostText, b64UrlToHex, metaFromUri, safeUrl, safeHex64, isEstimateRevertError,
+    decodeActions, parsePostText, b64UrlToHex, metaFromUri, safeUrl, safeMediaUrl, safeHex64, isEstimateRevertError,
     readCardName, resolveName, resolveNameId, avatarFor,
     cardFor, cardStats, resetCardCacheForTest, linkify, escapeHtml, relTime, fullTimeStr,
     SWIPE_CLAIM_MIN_DX, SWIPE_CLAIM_DOMINANCE, SWIPE_SWITCH_MIN_DX, swipeShouldClaim, swipeTargetMode,

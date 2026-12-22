@@ -126,7 +126,7 @@ window.__CAW_T = {
  "pwPasswordShort": "Gebruik minstens 10 tekens.",
  "pwPasswordMismatch": "De twee wachtwoorden zijn verschillend.",
  "pwSaveBtn": "Klaar",
- "pwImportExplain": "Typ de geheime woorden (of een privésleutel) van de wallet die je wilt gebruiken. Ze verlaten deze telefoon nooit.",
+ "pwImportExplain": "Typ de geheime woorden (of een privésleutel) van de wallet die je wilt gebruiken. Ze verlaten deze telefoon nooit. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
  "pwImportPh": "herstelzin, of een privésleutel (0x…)",
  "pwImportInvalid": "Dat ziet er niet goed uit — controleer de woorden (of de sleutel) en probeer het opnieuw.",
  "pwImportBadKey": "Die sleutel lijkt niet te kloppen. Controleer hem even.",

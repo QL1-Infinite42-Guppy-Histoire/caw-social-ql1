@@ -428,8 +428,8 @@ console.log('— v9: linkify + relative time —');
 }
 
 console.log('— v25: version guards (v10 checks, updated values) —');
-ok(enHtml.includes('?v=54') && jaHtml.includes('?v=54'), 'shells reference ?v=54 assets');
-ok(swSrc.includes("caw-view-v54"), 'sw.js cache name is caw-view-v54');
+ok(enHtml.includes('?v=55') && jaHtml.includes('?v=55'), 'shells reference ?v=55 assets');
+ok(swSrc.includes("caw-view-v55"), 'sw.js cache name is caw-view-v55');
 ok(enHtml.includes('rel="preconnect"') && jaHtml.includes('rel="preconnect"'), 'shells preconnect to the RPC + explorer API hosts');
 ok(enHtml.includes('og:title') && jaHtml.includes('og:title'), 'shells carry OGP meta tags');
 
@@ -1467,7 +1467,7 @@ console.log('— v22: BurnHawk + HuntersDEX + the full wallet set —');
   ok((VS.match(/hydrateAttachmentsIn\(/g) || []).length >= 4, 'attachments hydrate in timeline, profile bucket and post detail');
   ok(VS.includes('const filesAtPost = compFiles') && VS.includes('mediaAttach(filesCaw, filesTx, f)'), 'composer snapshots files and uploads after the post lands');
   ok(VS.includes("MEDIA_API + '/v1/profile-media'") && VS.includes("MEDIA_API + '/v1/attach'") && VS.includes("MEDIA_API + '/v1/clear'"), 'uploads go to the signed endpoints');
-  ok(swJs.includes('caw-view-v54'), 'sw cache is caw-view-v54');
+  ok(swJs.includes('caw-view-v55'), 'sw cache is caw-view-v55');
 }
 
 /* ---- v28: plain send out of the posting wallet ----
@@ -3200,8 +3200,8 @@ console.log('— v36: twenty languages + RTL (M14) —');
     const rtl = B.RTL_LANGS.includes(code);
     ok(html.includes('<html lang="' + code + '" dir="' + (rtl ? 'rtl' : 'ltr') + '">'),
       'v36 M14: ' + code + '.html declares lang=' + code + ' dir=' + (rtl ? 'rtl' : 'ltr'));
-    ok(html.includes('viewer.js?v=54') && html.includes('style.css?v=54') && html.includes('__cawViewerBooted'),
-      'v36 M14: ' + code + '.html loads the v54 assets + watchdog');
+    ok(html.includes('viewer.js?v=55') && html.includes('style.css?v=55') && html.includes('__cawViewerBooted'),
+      'v36 M14: ' + code + '.html loads the v55 assets + watchdog');
     ok([...html.matchAll(/data-nav="([^"]+)"/g)].map(m => m[1]).join(',') === enNavSeq,
       'v36 M14: ' + code + '.html nav rows match the en shell, row for row');
     ok((html.match(/class="lang-slot"/g) || []).length === 2,
@@ -3211,8 +3211,8 @@ console.log('— v36: twenty languages + RTL (M14) —');
     if (rtl) ok(html.includes('>→<') && !html.includes('>←<'), 'v36 M14: ' + code + '.html back arrows point forward (RTL)');
     else ok(html.includes('>←<'), 'v36 M14: ' + code + '.html back arrows point back');
     if (code !== 'en' && code !== 'ja') {
-      const at = html.indexOf('dict-' + code + '.js?v=54');
-      ok(at >= 0 && at < html.indexOf('viewer.js?v=54'),
+      const at = html.indexOf('dict-' + code + '.js?v=55');
+      ok(at >= 0 && at < html.indexOf('viewer.js?v=55'),
         'v36 M14: ' + code + '.html loads its dict before viewer.js');
       ok(!html.includes('var ja ='), 'v36 M14: ' + code + '.html theme script has its labels baked in');
     }
@@ -3723,10 +3723,10 @@ console.log('— v40: attachment images never rendered (nested .pfoot insertBefo
     }
   }
   const CAW40 = '0x' + 'ab'.repeat(32);
-  const URL40 = 'https://media.example/media/' + 'cd'.repeat(32) + '.jpg';
+  const URL40 = V.MEDIA_API + '/media/' + 'cd'.repeat(32) + '.jpg';
   const doc40 = { createElement: tag => new El40(tag) };
   const fetch40 = async () => ({ ok: true, json: async () => ({ media: { [CAW40]: [{ url: URL40, size: 3 }] } }) });
-  const hydrate40 = new Function('document', 'fetch', 'T', 'safeUrl',
+  const hydrate40 = new Function('document', 'fetch', 'T', 'safeUrl', 'safeMediaUrl', 'safeHex64',
     'let modRole = null;\nconst modHiddenMedia = new Map();\n' +
     slice40('async function fetchTimeout', '\nlet rpcSeq') + '\n' +
     viewerSrc.match(/const MEDIA_API = '[^']*';/)[0] + '\n' +
@@ -3736,7 +3736,7 @@ console.log('— v40: attachment images never rendered (nested .pfoot insertBefo
     slice40('function modSwapAttachCtl', '\nfunction modDecorateAttach') + '\n' +
     slice40('function modDecorateAttach', '\nfunction modConfirmAttach') + '\n' +
     slice40('async function hydrateAttachmentsIn', '\nfunction mediaSettingRow') +
-    '\nreturn { hydrateAttachmentsIn };')(doc40, fetch40, {}, V.safeUrl);
+    '\nreturn { hydrateAttachmentsIn };')(doc40, fetch40, {}, V.safeUrl, V.safeMediaUrl, V.safeHex64);
   /* the card exactly as postCard builds it: .pfoot nested in .pbody */
   const root40 = new El40('div');
   const row40 = new El40('div'); row40.className = 'post'; row40.dataset.cawid = CAW40;
@@ -3930,8 +3930,8 @@ console.log('— v42: full translation coverage (l10n overrides) —');
   ok(Object.entries(O42.KEY_L10N).every(([k, byLang]) =>
     Object.values(byLang).every(v => tok42(v) === tok42(web42.en[k]))),
     'v42: every KEY_L10N string carries exactly the English placeholders');
-  ok(Object.keys(O42.KEY_L10N).length === 167 && Object.keys(O42.CHUNK_L10N).length === 66,
-    'v51: Mirror overrides are removed; the remaining override tables cover 167 keys and 66 chunks');
+  ok(Object.keys(O42.KEY_L10N).length === 168 && Object.keys(O42.CHUNK_L10N).length === 68,
+    'v51: Mirror overrides are removed; the remaining override tables cover 168 keys and 68 chunks');
   /* spot checks: strings a user sees immediately, per language */
   const de42 = B42.buildDict('de', web42, app42, map42).dict;
   const fa42 = B42.buildDict('fa', web42, app42, map42).dict;

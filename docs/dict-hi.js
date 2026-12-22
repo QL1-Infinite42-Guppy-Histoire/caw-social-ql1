@@ -126,7 +126,7 @@ window.__CAW_T = {
  "pwPasswordShort": "कृपया कम से कम 10 अक्षर उपयोग करें।",
  "pwPasswordMismatch": "दोनों पासवर्ड अलग-अलग हैं।",
  "pwSaveBtn": "हो गया",
- "pwImportExplain": "जिस वॉलेट का उपयोग करना चाहते हैं, उसके गुप्त शब्द (या निजी कुंजी) लिखें। वे इस फ़ोन से कभी बाहर नहीं जाते।",
+ "pwImportExplain": "जिस वॉलेट का उपयोग करना चाहते हैं, उसके गुप्त शब्द (या निजी कुंजी) लिखें। वे इस फ़ोन से कभी बाहर नहीं जाते। While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
  "pwImportPh": "रिकवरी वाक्यांश, या एक निजी कुंजी (0x…)",
  "pwImportInvalid": "यह सही नहीं लग रहा — शब्दों (या कुंजी) की जांच करें और फिर से कोशिश करें।",
  "pwImportBadKey": "वह कुंजी ठीक नहीं लग रही। कृपया जाँच लें।",

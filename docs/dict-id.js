@@ -126,7 +126,7 @@ window.__CAW_T = {
  "pwPasswordShort": "Gunakan minimal 10 karakter.",
  "pwPasswordMismatch": "Kedua kata sandi berbeda.",
  "pwSaveBtn": "Selesai",
- "pwImportExplain": "Ketik kata rahasia (atau kunci privat) dari dompet yang ingin kamu pakai. Semuanya tidak pernah keluar dari ponsel ini.",
+ "pwImportExplain": "Ketik kata rahasia (atau kunci privat) dari dompet yang ingin kamu pakai. Semuanya tidak pernah keluar dari ponsel ini. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
  "pwImportPh": "frasa pemulihan, atau kunci pribadi (0x…)",
  "pwImportInvalid": "Itu sepertinya tidak benar — periksa kata-katanya (atau kuncinya) dan coba lagi.",
  "pwImportBadKey": "Kuncinya sepertinya tidak benar. Silakan periksa lagi.",

@@ -126,7 +126,7 @@ window.__CAW_T = {
  "pwPasswordShort": "โปรดใช้อย่างน้อย 10 ตัวอักษร",
  "pwPasswordMismatch": "รหัสผ่านทั้งสองไม่ตรงกัน",
  "pwSaveBtn": "เสร็จ",
- "pwImportExplain": "พิมพ์คำลับ (หรือคีย์ส่วนตัว) ของกระเป๋าที่ต้องการใช้ มันจะไม่ออกจากโทรศัพท์เครื่องนี้เลย",
+ "pwImportExplain": "พิมพ์คำลับ (หรือคีย์ส่วนตัว) ของกระเป๋าที่ต้องการใช้ มันจะไม่ออกจากโทรศัพท์เครื่องนี้เลย While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
  "pwImportPh": "วลีกู้คืน หรือคีย์ส่วนตัว (0x…)",
  "pwImportInvalid": "ดูเหมือนจะไม่ถูกต้อง — ตรวจสอบคำ (หรือคีย์) แล้วลองอีกครั้ง",
  "pwImportBadKey": "คีย์นั้นดูไม่ถูกต้อง โปรดตรวจสอบ",

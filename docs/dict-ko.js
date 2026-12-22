@@ -126,7 +126,7 @@ window.__CAW_T = {
  "pwPasswordShort": "10자 이상으로 해 주세요.",
  "pwPasswordMismatch": "두 비밀번호가 서로 다릅니다.",
  "pwSaveBtn": "완료",
- "pwImportExplain": "사용하고 싶은 지갑의 비밀 단어(또는 개인 키)를 입력하세요. 이 휴대폰 밖으로 나가지 않습니다.",
+ "pwImportExplain": "사용하고 싶은 지갑의 비밀 단어(또는 개인 키)를 입력하세요. 이 휴대폰 밖으로 나가지 않습니다. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
  "pwImportPh": "복구 구절, 또는 개인 키 (0x…)",
  "pwImportInvalid": "올바르지 않은 것 같습니다 — 단어(또는 키)를 확인하고 다시 시도하세요.",
  "pwImportBadKey": "키가 올바르지 않은 것 같아요. 확인해 주세요.",

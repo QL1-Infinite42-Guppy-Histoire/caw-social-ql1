@@ -126,7 +126,7 @@ window.__CAW_T = {
  "pwPasswordShort": "لطفاً دست‌کم ۱۰ نویسه استفاده کن.",
  "pwPasswordMismatch": "دو گذرواژه با هم فرق دارند.",
  "pwSaveBtn": "تمام شد",
- "pwImportExplain": "کلمات مخفی (یا کلید خصوصی) کیف پولی را که می‌خواهی استفاده کنی بنویس. این‌ها هرگز از این تلفن بیرون نمی‌روند.",
+ "pwImportExplain": "کلمات مخفی (یا کلید خصوصی) کیف پولی را که می‌خواهی استفاده کنی بنویس. این‌ها هرگز از این تلفن بیرون نمی‌روند. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
  "pwImportPh": "عبارت بازیابی، یا یک کلید خصوصی (0x…)",
  "pwImportInvalid": "این درست به نظر نمی‌رسد — واژه‌ها (یا کلید) را بررسی کنید و دوباره تلاش کنید.",
  "pwImportBadKey": "این کلید درست به نظر نمی‌رسد. لطفاً بررسی کن.",

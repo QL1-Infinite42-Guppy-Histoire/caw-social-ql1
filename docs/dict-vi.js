@@ -126,7 +126,7 @@ window.__CAW_T = {
  "pwPasswordShort": "Hãy dùng ít nhất 10 ký tự.",
  "pwPasswordMismatch": "Hai mật khẩu không giống nhau.",
  "pwSaveBtn": "Xong",
- "pwImportExplain": "Nhập các từ bí mật (hoặc khóa riêng) của ví bạn muốn dùng. Chúng không bao giờ rời khỏi chiếc điện thoại này.",
+ "pwImportExplain": "Nhập các từ bí mật (hoặc khóa riêng) của ví bạn muốn dùng. Chúng không bao giờ rời khỏi chiếc điện thoại này. While unlocked, the decrypted secret is kept in plaintext in this tab’s sessionStorage until lock, timeout, or tab close.",
  "pwImportPh": "cụm từ khôi phục, hoặc khóa riêng tư (0x…)",
  "pwImportInvalid": "Điều đó có vẻ không đúng — hãy kiểm tra các từ (hoặc khóa) và thử lại.",
  "pwImportBadKey": "Khóa đó có vẻ chưa đúng. Vui lòng kiểm tra lại.",
