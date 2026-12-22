@@ -44,6 +44,11 @@ const CAW_NAME = '0x864f08Af11F6DC2c0De42562e4664d4f033D393f';
 const CAW_ACTIONS = '0x95c2AFEc2dE8b09323Cdc7E40Bcce42C3C49E496';
 const MINTER = '0xFC2f8743E3b09a6c973B114c3a082433e974eD9f';
 const QCAW = '0xd2140E16aDf37194036865E90BbCA1139b739d0D';
+/* CAWname marketplace: empty until the one signed deployment is
+   configured here. The search works before deployment; listing
+   and buying stay honestly disabled until this is an address. */
+const CAW_MARKETPLACE = '';
+const CAW_MARKETPLACE_DEPLOY_URL = 'marketplace-deploy/';
 const ACTION_SELECTOR = '0x84e33f2f';
 const CHAIN_ID_HEX = '0x2fe'; // QL1, chain id 766
 
@@ -55,6 +60,11 @@ const SEL = {
   decimals: '0x313ce567', transfer: '0xa9059cbb',
   costOfName: '0x8c87aa8a', isValidUsername: '0x3b032005', mint: '0xd85d3d27',
   deposit: '0x6170c4b1', withdraw: '0x43387983',
+  getApproved: '0x081812fc', isApprovedForAll: '0xe985e9c5',
+  marketList: '0x50fd7367', marketCancel: '0x40e58ee5',
+  marketBuy: '0xd96a094a', marketBuyMax: '0xacf391e8',
+  marketUpdatePrice: '0x82367b2d', marketListingOf: '0xe3404981',
+  marketGetListings: '0xc4b04518', marketFeeBps: '0x24a9d853',
 };
 
 /* v36 (M14): twenty languages — the Android app's set. en + ja
@@ -215,6 +225,7 @@ const T_EMBEDDED = {
     pwNextBurn: 'You came here from BurnHawk — once unlocked, you will be taken straight to the burn panel.',
     pwNextNames: 'You came here from My names — once unlocked, you will be taken straight to your names.',
     pwNextGetname: 'You came here from Get a name — once unlocked, you will be taken straight to the name desk.',
+    pwNextMarket: 'You came here from the name market — once unlocked, you will be taken straight back there.',
     pwRevealBtn: 'Show the recovery phrase / private key',
     pwRevealTitle: 'Recovery phrase / private key',
     pwRevealWarn: 'Anyone who sees this can take everything in this wallet. Never share it, never type it into another site, and only look at it when nobody can see your screen.',
@@ -232,6 +243,19 @@ const T_EMBEDDED = {
     modHideNote: 'The post disappears from every screen of this app and web viewer — timelines, search, profiles — for everyone except moderators. It stays on the public record (on-chain), and other clients may still show it.',
     modRoleNote: 'The admin’s role is to remove malicious images and other harmful content from CAW. It covers the whole front: every screen of this app and web viewer where posts and media appear — timelines, search, profiles, everywhere.',
     modUnhideTitle: 'Show this post again?',
+    ownDeleteBtn: 'Remove from frontend',
+    ownDeleteTitle: 'Remove this post from the frontend?',
+    ownDeleteNote: 'This only removes the post from this app and web viewer. The on-chain post itself cannot be erased, and other clients or chain readers may still show it. You can restore it later from Settings or this post link.',
+    ownDeleteDone: 'Removed from the frontend.',
+    ownRestoreBtn: 'Restore display',
+    ownRestoreTitle: 'Restore this post’s display?',
+    ownRestoreNote: 'This removes your own frontend deletion. If a moderator also hid the post, it stays hidden.',
+    ownRestoreDone: 'Display restored.',
+    ownDeletedTitle: 'Posts you removed from the frontend',
+    ownDeletedNote: 'Posts removed on this browser are listed here so they can be restored. The on-chain posts themselves remain.',
+    ownDeletedEmpty: 'No posts have been removed on this browser.',
+    ownDeletedHiddenNote: 'You removed this post from the frontend. The on-chain post itself remains, and other clients or chain readers may still show it.',
+    ownPostFail: 'Could not update the post display. Please try again later.',
     modSectionTitle: 'Moderation', modHiddenListLbl: 'Hidden posts',
     modHiddenMediaLbl: 'Hidden media',
     modNoneHiddenMedia: 'No media is hidden right now.',
@@ -390,34 +414,32 @@ const T_EMBEDDED = {
     mineActive: 'Posting as this name', mineUseBtn: 'Post as this name',
     mineLoading: 'Reading your names…',
     mineWalletBal: 'qCAW in this wallet',
-    navMirror: 'Mirror',
-    mirrorWatchOff: 'Automatic X watch: not configured yet — the inbox and manual intake below work now.',
-    mirrorTokenLabel: 'Inbox token (paste once; stored only in this browser)',
-    mirrorTokenPh: 'Paste your inbox token',
-    mirrorTokenSaved: 'Token saved in this browser.',
-    mirrorSave: 'Save',
-    mirrorNotify: 'Enable notifications',
-    mirrorNotifyOn: 'Notifications are on for this browser.',
-    mirrorNotifyDenied: 'Notifications were not allowed. You can still use the inbox and manual intake.',
-    mirrorNotifyUnsupported: 'This browser does not support Web Push.',
-    mirrorNeedToken: 'Save your inbox token first.',
-    manualTitle: 'Manual intake',
-    manualTextPh: 'Paste the post text…',
-    manualUrlPh: 'Source URL (optional, e.g. the X post link)',
-    manualBtn: 'Open in compose',
-    manualUrlOnly: 'This page cannot fetch X posts itself — paste the post text as well.',
-    manualEmpty: 'Paste the post text first.',
-    pendingTitle: 'Pending',
-    pendingEmpty: 'Nothing waiting.',
-    pendingNeedToken: 'Paste your inbox token above to load the inbox.',
-    mirrorPost: 'Post to CAW',
-    mirrorDismiss: 'Dismiss',
-    mirrorNeedConnect: 'Posting a mirrored post signs inside this page with the built-in posting wallet — set it up or unlock it first, and choose a name (in the menu). Your text is kept as a compose draft meanwhile.',
-    mirrorOpenWallet: 'Open the wallet',
-    mirrorTruncated: 'Shortened to fit the 420-byte post limit — check it in the compose box before posting.',
-    mirrorLoadErr: 'Could not load the inbox.',
-    mirrorReload: 'Reload',
-    sourceLink: 'Source ↗',
+    navMarket: 'Name market', navBridge: 'ETH⇔QL1 (in development)',
+    bridgeBody: 'The ETH⇔QL1 bridge is still in development and cannot be used yet.',
+    bridgeNote: 'No transfer button is shown until the bridge is ready and checked. Do not send funds to an address that claims to be this bridge.',
+    marketIntro: 'Search every CAWname on QL1. Listing and buying use qCAW, with no marketplace fee.',
+    marketPending: 'The marketplace contract has not been deployed yet, so listing and buying are not live. Name search works now.',
+    marketDeploy: 'Deploy the marketplace contract',
+    marketSearchPh: 'Search names…', marketAll: 'All names', marketListed: 'Listed only', marketMine: 'Mine',
+    marketAllLengths: 'All lengths', marketChars: '{n} characters', marketCharsPlus: '8+ characters',
+    marketSortAlpha: 'Digit-first, then A–Z', marketSortLength: 'Length', marketSortNewest: 'Newest',
+    marketSortPriceLow: 'Price: low to high', marketSortPriceHigh: 'Price: high to low',
+    marketCount: '{n} names', marketNoMatch: 'No names match.',
+    marketLoadFail: 'Could not read the marketplace. Please try again.',
+    marketOwner: 'Owner', marketDeposit: 'qCAW inside the name', marketPrice: 'Price',
+    marketNotListed: 'Not listed', marketList: 'List', marketCancel: 'Cancel listing',
+    marketBuy: 'Buy', marketUpdatePrice: 'Change price', marketPricePh: 'Price in qCAW',
+    marketNeedWallet: 'Unlock the posting wallet to list or buy a name.',
+    marketWarnDeposit: 'Any qCAW deposited inside this name moves to the buyer with the name.',
+    marketApproveNft: 'Approving this name for the marketplace…',
+    marketApproveQcaw: 'Approving the exact qCAW price…',
+    marketConfirmList: 'List @{name}?', marketConfirmCancel: 'Cancel the listing for @{name}?',
+    marketConfirmBuy: 'Buy @{name}?', marketConfirmUpdate: 'Change the price of @{name}?',
+    marketDoneList: 'Listed.', marketDoneCancel: 'Listing cancelled.',
+    marketDoneBuy: 'Bought.', marketDoneUpdate: 'Price changed.',
+    marketBadPrice: 'Enter a price above zero.', marketStale: 'This listing changed. The list has been refreshed.',
+    marketMore: 'Show more', marketReload: 'Reload', marketFeeFree: 'Marketplace fee: free',
+    marketSeller: 'Seller', marketLength: 'Length', marketId: 'ID',
     likedBy: 'Liked by', sharedBy: 'Recawed by',
     shareLabel: 'Share',
     depostLbl: 'Put in / take out',
@@ -625,6 +647,7 @@ const T_EMBEDDED = {
     pwNextBurn: 'BurnHawkから来ています。解除すると、そのままバーンの画面へ進みます。',
     pwNextNames: '「自分の名前」から来ています。解除すると、そのまま名前の一覧へ進みます。',
     pwNextGetname: '「名前を取る」から来ています。解除すると、そのまま名前を取る画面へ進みます。',
+    pwNextMarket: '「名前の売買」から来ています。解除すると、そのまま名前の売買へ進みます。',
     pwRevealBtn: '復元フレーズ・秘密鍵を表示する',
     pwRevealTitle: '復元フレーズ／秘密鍵',
     pwRevealWarn: 'これを見た人は、このウォレットの中身をすべて使えてしまいます。誰にも見せず、他のサイトには絶対に入力せず、周りに人がいないときだけ表示してください。',
@@ -642,6 +665,19 @@ const T_EMBEDDED = {
     modHideNote: 'このアプリとWeb版のすべての画面（タイムライン・検索・プロフィールなど）で、モデレーター以外には見えなくなります。公開記録（オンチェーン）には残り、他のクライアントでは表示されることがあります。',
     modRoleNote: '管理者の役割は、悪意のある画像などの有害な内容をCAWから削除することです。範囲はフロント全体——タイムライン・検索・プロフィールなど、このアプリとWeb版で投稿やメディアが表示されるすべての画面です。',
     modUnhideTitle: 'この投稿を再表示しますか？',
+    ownDeleteBtn: 'フロントエンドから削除',
+    ownDeleteTitle: 'この投稿の表示を消しますか？',
+    ownDeleteNote: 'このアプリとWeb版の表示から消すだけです。オンチェーンの投稿そのものは消せず、他のクライアントやチェーンを読む人には見えることがあります。あとで設定画面やこの投稿のリンクから戻せます。',
+    ownDeleteDone: 'フロントエンドから削除しました。',
+    ownRestoreBtn: '表示を戻す',
+    ownRestoreTitle: 'この投稿の表示を戻しますか？',
+    ownRestoreNote: '自分で消した表示を戻します。モデレーターも非表示にしている場合は、そのまま非表示になります。',
+    ownRestoreDone: '表示を戻しました。',
+    ownDeletedTitle: 'フロントエンドから削除した投稿',
+    ownDeletedNote: 'このブラウザで表示を消した投稿を、戻せるようにここへ出しています。オンチェーンの投稿そのものは残っています。',
+    ownDeletedEmpty: 'このブラウザで表示を消した投稿はありません。',
+    ownDeletedHiddenNote: 'この投稿は、あなたがフロントエンドから削除しました。オンチェーンの投稿そのものは残っており、他のクライアントやチェーンを読む人には見えることがあります。',
+    ownPostFail: '投稿の表示を変更できませんでした。時間をおいてもう一度お試しください。',
     modSectionTitle: 'モデレーション', modHiddenListLbl: '非表示の投稿',
     modHiddenMediaLbl: '非表示のメディア',
     modNoneHiddenMedia: '現在、非表示のメディアはありません。',
@@ -800,34 +836,32 @@ const T_EMBEDDED = {
     mineActive: 'この名前で投稿中', mineUseBtn: 'この名前で投稿する',
     mineLoading: '名前を読み込んでいます…',
     mineWalletBal: 'このウォレットの qCAW',
-    navMirror: 'X転写',
-    mirrorWatchOff: 'Xの自動監視：未設定です（下の受信箱と手動取り込みは今すぐ使えます）。',
-    mirrorTokenLabel: '受信箱トークン（1回貼ればこのブラウザに保存されます）',
-    mirrorTokenPh: '受信箱トークンを貼り付け',
-    mirrorTokenSaved: 'トークンはこのブラウザに保存されています。',
-    mirrorSave: '保存',
-    mirrorNotify: '通知を有効にする',
-    mirrorNotifyOn: 'このブラウザの通知は有効です。',
-    mirrorNotifyDenied: '通知は許可されませんでした。受信箱と手動取り込みはそのまま使えます。',
-    mirrorNotifyUnsupported: 'このブラウザは Web Push に対応していません。',
-    mirrorNeedToken: '先に受信箱トークンを保存してください。',
-    manualTitle: '手動取り込み',
-    manualTextPh: '投稿テキストを貼り付け…',
-    manualUrlPh: '元のURL（任意。Xの投稿リンクなど）',
-    manualBtn: '投稿欄に入れる',
-    manualUrlOnly: 'このページは X の投稿を取得できません。投稿テキストも貼ってください。',
-    manualEmpty: 'まず投稿テキストを貼ってください。',
-    pendingTitle: '未処理',
-    pendingEmpty: '未処理はありません。',
-    pendingNeedToken: '受信箱を読むには、上にトークンを貼ってください。',
-    mirrorPost: 'CAWに投稿',
-    mirrorDismiss: '破棄',
-    mirrorNeedConnect: '転写の投稿はこのページの内蔵ウォレットで署名します。先に投稿用ウォレットを用意／解錠して、名前を選んでください（メニュー）。テキストは下書きとして保持されます。',
-    mirrorOpenWallet: 'ウォレットを開く',
-    mirrorTruncated: '投稿の上限（420バイト）に収まるよう短縮しました。投稿前に投稿欄で確認してください。',
-    mirrorLoadErr: '受信箱を読み込めませんでした。',
-    mirrorReload: '再読み込み',
-    sourceLink: '元の投稿 ↗',
+    navMarket: '名前の売買', navBridge: 'ETH⇔QL1（開発段階）',
+    bridgeBody: 'ETH⇔QL1は開発段階で、まだ使えません。',
+    bridgeNote: '準備と確認が終わるまで、送金のボタンは出しません。この橋を名乗るアドレスへ資金を送らないでください。',
+    marketIntro: 'QL1のCAWnameをすべて検索できます。出品と購入はqCAWで、手数料は無料です。',
+    marketPending: '売買の契約はまだ配置されていないため、出品と購入はまだ始まっていません。名前の検索は使えます。',
+    marketDeploy: '売買の契約を配置する',
+    marketSearchPh: '名前を検索…', marketAll: 'すべての名前', marketListed: '出品中のみ', marketMine: '自分の名前',
+    marketAllLengths: 'すべての文字数', marketChars: '{n}文字', marketCharsPlus: '8文字以上',
+    marketSortAlpha: '数字から始まる名前、次にアルファベット順', marketSortLength: '文字数順', marketSortNewest: '新しい順',
+    marketSortPriceLow: '価格の安い順', marketSortPriceHigh: '価格の高い順',
+    marketCount: '{n}件', marketNoMatch: '合う名前がありません。',
+    marketLoadFail: '売買の情報を読み取れませんでした。もう一度お試しください。',
+    marketOwner: '持ち主', marketDeposit: '名前の中のqCAW', marketPrice: '価格',
+    marketNotListed: '出品されていません', marketList: '出品する', marketCancel: '出品を取り消す',
+    marketBuy: '購入する', marketUpdatePrice: '価格を変える', marketPricePh: '価格（qCAW）',
+    marketNeedWallet: '出品や購入には、投稿用ウォレットを開いてください。',
+    marketWarnDeposit: 'この名前の中に預けられたqCAWは、名前と一緒に買い手へ移ります。',
+    marketApproveNft: 'この名前の売買を許可しています…',
+    marketApproveQcaw: '価格ちょうどのqCAWを許可しています…',
+    marketConfirmList: '@{name}を出品しますか？', marketConfirmCancel: '@{name}の出品を取り消しますか？',
+    marketConfirmBuy: '@{name}を購入しますか？', marketConfirmUpdate: '@{name}の価格を変えますか？',
+    marketDoneList: '出品しました。', marketDoneCancel: '出品を取り消しました。',
+    marketDoneBuy: '購入しました。', marketDoneUpdate: '価格を変えました。',
+    marketBadPrice: '0より大きい価格を入れてください。', marketStale: '出品の状態が変わりました。一覧を更新しました。',
+    marketMore: 'もっと見る', marketReload: '再読み込み', marketFeeFree: '手数料：無料',
+    marketSeller: '売り手', marketLength: '文字数', marketId: 'ID',
     likedBy: 'いいねした人', sharedBy: 'Recaw した人',
     shareLabel: '共有',
     depostLbl: '入れる／出す',
@@ -1905,20 +1939,9 @@ function bmToggle(address, cawId) {
   return now;
 }
 
-/* ---------- mirror inbox: shared constants + draft store (v19) ----------
-   The receive-side X -> CAW mirror inbox (the ETH web viewer's
-   pattern; the DOM half lives in the browser section). The
-   inbox token is the user's own secret: NEVER in this source —
-   he pastes it once and it lives only in this browser's
-   localStorage under MIRROR_TOKEN_KEY. */
-const MIRROR = {
-  baseUrl: 'https://eth-caw-mirror.nepicobsv.workers.dev',
-  vapidPublicKey: 'BJzw7HGeE9osCIENYC5VUSOms5iP0MDzilPaDm33Z8yjd_FItFjbGDj2kN7OPsgYfenImTCs_qvIpgZtcgslLXk',
-};
-const MIRROR_TOKEN_KEY = 'caw-mirror-token';
-const MIRROR_DRAFT_KEY = 'caw-mirror-draft';
+
 /* The QL1 post limit is 420 BYTES (the composer's own rule,
-   textBytes) — NOT the ETH inbox's 420 characters. Cut on a
+   textBytes) — not 420 characters. Cut on a
    UTF-8 boundary (a split sequence decodes to one U+FFFD, which
    is dropped), preferring a late word break like the ETH side. */
 function truncateToPostBytes(text) {
@@ -1930,30 +1953,6 @@ function truncateToPostBytes(text) {
   if (sp > 200) cut = cut.slice(0, sp);
   return { text: cut, truncated: true };
 }
-/* The mirror draft record: views here are separate page loads,
-   so the prefilled text (and the inbox item it came from) ride
-   in localStorage until a post actually goes out. id is null
-   for manual intake — nothing to resolve on the Worker then. */
-function mirrorDraftSave(text, id, truncated) {
-  if (typeof localStorage === 'undefined') return;
-  try {
-    localStorage.setItem(MIRROR_DRAFT_KEY, JSON.stringify({
-      text: String(text || ''), id: id != null ? id : null, truncated: !!truncated,
-    }));
-  } catch (e) {}
-}
-function mirrorDraftLoad() {
-  if (typeof localStorage === 'undefined') return null;
-  try {
-    const j = JSON.parse(localStorage.getItem(MIRROR_DRAFT_KEY) || 'null');
-    return j && typeof j.text === 'string' ? j : null;
-  } catch (e) { return null; }
-}
-function mirrorDraftClear() {
-  if (typeof localStorage === 'undefined') return;
-  try { localStorage.removeItem(MIRROR_DRAFT_KEY); } catch (e) {}
-}
-
 /* ---------- SuperLike / SuperRecaw (v14; v21 prices) ----------
    A straight port of the Android app's design (v0.6.3
    two-leg design; v0.7.0 prices)
@@ -2393,17 +2392,91 @@ function nameDirStatus() {
     complete: nameDirTotal > 0 && nameDir.upTo >= nameDirTotal,
   };
 }
+/* ---------- CAWname market: pure helpers ---------- */
+function marketNameCompare(a, b) {
+  const an = String(a && a.name || ''), bn = String(b && b.name || '');
+  const ad = /^[0-9]/.test(an) ? 0 : 1, bd = /^[0-9]/.test(bn) ? 0 : 1;
+  if (ad !== bd) return ad - bd;
+  if (an < bn) return -1;
+  if (an > bn) return 1;
+  return Number(a && a.id || 0) - Number(b && b.id || 0);
+}
+function marketFilterSort(rows, opts) {
+  const o = opts || {};
+  const q = String(o.query || '').trim().toLowerCase().replace(/^@/, '');
+  const length = o.length == null ? 'all' : String(o.length);
+  const scope = o.scope || 'all';
+  const listed = o.listedIds || null;
+  const mine = o.mineIds || null;
+  const out = (rows || []).filter(r => {
+    if (!r || !r.name) return false;
+    if (q && !String(r.name).toLowerCase().includes(q)) return false;
+    const n = Array.from(String(r.name)).length;
+    if (length === '8+') { if (n < 8) return false; }
+    else if (length !== 'all' && n !== Number(length)) return false;
+    if (scope === 'listed' && !(listed && listed.has(Number(r.id)))) return false;
+    if (scope === 'mine' && !(mine && mine.has(Number(r.id)))) return false;
+    return true;
+  });
+  const byAlpha = (a, b) => marketNameCompare(a, b);
+  if (o.sort === 'length') {
+    out.sort((a, b) => Array.from(a.name).length - Array.from(b.name).length || byAlpha(a, b));
+  } else if (o.sort === 'newest') {
+    out.sort((a, b) => Number(b.id) - Number(a.id));
+  } else if (o.sort === 'price-low' || o.sort === 'price-high') {
+    const dir = o.sort === 'price-low' ? 1 : -1;
+    out.sort((a, b) => {
+      const ap = a.price == null ? null : BigInt(a.price);
+      const bp = b.price == null ? null : BigInt(b.price);
+      if (ap === null && bp === null) return byAlpha(a, b);
+      if (ap === null) return 1;
+      if (bp === null) return -1;
+      if (ap < bp) return -dir;
+      if (ap > bp) return dir;
+      return byAlpha(a, b);
+    });
+  } else {
+    out.sort(byAlpha);
+  }
+  return out;
+}
+function decodeMarketListingOf(hex) {
+  const h = strip(hex);
+  if (h.length < 192) return { seller: null, price: 0n, active: false };
+  return { seller: addrAt(h, 0), price: uAt(h, 32), active: uAt(h, 64) !== 0n };
+}
+function decodeMarketListings(hex) {
+  const h = strip(hex);
+  if (h.length < 192) return [];
+  const readArray = off => {
+    const n = Number(uAt(h, off));
+    const vals = [];
+    for (let i = 0; i < n; i++) vals.push(uAt(h, off + 32 + i * 32));
+    return vals;
+  };
+  const ids = readArray(Number(uAt(h, 0)));
+  const sellersOff = Number(uAt(h, 32));
+  const sellerCount = Number(uAt(h, sellersOff));
+  const sellers = [];
+  for (let i = 0; i < sellerCount; i++) sellers.push(addrAt(h, sellersOff + 32 + i * 32));
+  const prices = readArray(Number(uAt(h, 64)));
+  return ids.map((id, i) => ({ id: Number(id), seller: sellers[i] || null, price: prices[i] || 0n }));
+}
+const buildMarketListCalldata = (tokenId, price) => SEL.marketList + word(tokenId) + word(price);
+const buildMarketCancelCalldata = tokenId => SEL.marketCancel + word(tokenId);
+const buildMarketBuyCalldata = tokenId => SEL.marketBuy + word(tokenId);
+const buildMarketBuyMaxCalldata = (tokenId, maxPrice) => SEL.marketBuyMax + word(tokenId) + word(maxPrice);
+const buildMarketUpdatePriceCalldata = (tokenId, price) => SEL.marketUpdatePrice + word(tokenId) + word(price);
+const buildNftApproveCalldata = (spender, tokenId) => SEL.approve + encAddr(spender) + word(tokenId);
+
 /* --- the plain-post draft (the app's drafts.ts) ---
    ONE draft per wallet address, plain posts only: the reply and
    quote composers never load it and never overwrite it. It is
    the user's own post text on their own device — not a secret —
    in localStorage under 'caw-draft-<address>'. Clearing removes
    the record, so a cleared draft can never resurrect. The v19
-   mirror inbox writes its received text into the same composer
-   through compDraft; once adopted, that text is the composer's
-   text and is kept by THIS store like any typed draft, while the
-   mirror record itself still clears on the next successful post
-   (mirrorResolveAfterPost), exactly as before. */
+   a restored draft is this wallet's until it is posted or
+   discarded. */
 const DRAFT_KEY_PREFIX = 'caw-draft-';
 const draftKeyFor = address => DRAFT_KEY_PREFIX + String(address || '').toLowerCase();
 function draftLoad(address) {
@@ -4066,6 +4139,7 @@ const IC_STAR_FILL = svgIcFill('<polygon points="12 2 15.09 8.26 22 9.27 17 14.1
 const IC_BOOKMARK = svgIc('<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>');
 const IC_BOOKMARK_FILL = svgIcFill('<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>');
 const IC_SHARE = svgIc('<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/>');
+const IC_TRASH = svgIc('<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>');
 const IC_EYE_OFF = svgIc('<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>');
 /* Tip coin (the app's TipGlyph): a gold disc with a white "C"
    arc. Drawn as one SVG so it survives the icon sizing here. */
@@ -4600,6 +4674,128 @@ function modTogglePost(a) {
     },
   });
 }
+
+/* ---------- delete / restore own post from the frontend ----------
+   This is a media-server display record only. It never deletes
+   or alters the on-chain CAW action. The signed message is the
+   ordinary media format with the empty sha256, exactly as the
+   server contract specifies. */
+const OWN_DELETED_KEY_PREFIX = 'caw-own-deleted-v1:';
+function ownDeletedKey(address) {
+  return OWN_DELETED_KEY_PREFIX + String(address || '').toLowerCase();
+}
+function ownDeletedLoad(address) {
+  if (!address) return [];
+  try {
+    const j = JSON.parse(localStorage.getItem(ownDeletedKey(address)) || '[]');
+    return Array.isArray(j) ? j.filter(r => r && r.cawId && r.txHash && r.nameId != null) : [];
+  } catch (e) { return []; }
+}
+function ownDeletedSave(address, rows) {
+  if (!address) return;
+  try { localStorage.setItem(ownDeletedKey(address), JSON.stringify(rows.slice(0, 200))); } catch (e) {}
+}
+function ownDeletedRemember(post) {
+  if (!pwSession || !post || !post.cawId || !post.hash) return;
+  const key = String(post.cawId).toLowerCase();
+  const rows = ownDeletedLoad(pwSession.address).filter(r => String(r.cawId).toLowerCase() !== key);
+  rows.unshift({
+    nameId: String(post.senderId),
+    cawId: key,
+    txHash: String(post.hash).toLowerCase(),
+    text: parsePostText(post.text || '').body.slice(0, 160),
+    deletedAt: Date.now(),
+  });
+  ownDeletedSave(pwSession.address, rows);
+}
+function ownDeletedForget(cawId) {
+  if (!pwSession || !cawId) return;
+  const key = String(cawId).toLowerCase();
+  ownDeletedSave(pwSession.address,
+    ownDeletedLoad(pwSession.address).filter(r => String(r.cawId).toLowerCase() !== key));
+}
+function ownPostRecord(post) {
+  return {
+    nameId: String(post.senderId != null ? post.senderId : post.nameId),
+    cawId: String(post.cawId).toLowerCase(),
+    txHash: String(post.hash || post.txHash).toLowerCase(),
+  };
+}
+function isOwnPost(post) {
+  if (!pwSession || !post || post.senderId == null || !post.cawId || !post.hash) return false;
+  return (pwNames || []).some(t => String(t.id) === String(post.senderId));
+}
+async function ownPostOp(action, post) {
+  if (!pwSession) throw new Error('locked');
+  const rec = ownPostRecord(post);
+  const ts = Math.floor(Date.now() / 1000);
+  const sig = await pwSignMediaMsg(buildMediaMessage({
+    action,
+    nameId: rec.nameId,
+    sha256: MEDIA_EMPTY_SHA256,
+    caw: rec.cawId,
+    tx: rec.txHash,
+    ts,
+  }));
+  const res = await fetchTimeout(MEDIA_API + '/v1/post/op', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      action, nameId: rec.nameId, cawId: rec.cawId,
+      txHash: rec.txHash, ts, sig,
+    }),
+  }, 15000);
+  if (!res.ok) {
+    const j = await res.json().catch(() => null);
+    const msg = j && (j.error || j.message) ? (j.error || j.message) : '';
+    throw Object.assign(new Error('own-post-' + res.status + (msg ? ': ' + msg : '')),
+      { ownPostStatus: res.status });
+  }
+  return res.json().catch(() => ({}));
+}
+function ownPostRemoveFromDom(cawId) {
+  const key = String(cawId).toLowerCase();
+  document.querySelectorAll('[data-cawid="' + key + '"]').forEach(el => {
+    const bmRow = el.closest('.bm-row');
+    if (bmRow) { bmRow.remove(); return; }
+    if (el.classList.contains('post-nested')) {
+      el.innerHTML = '<div class="quotebox"><span class="small">' +
+        esc(T.ownDeletedHiddenNote) + '</span></div>';
+      return;
+    }
+    el.remove();
+  });
+}
+function ownPostConfirm(action, post) {
+  const deleting = action === 'delete-own';
+  const rec = ownPostRecord(post);
+  openConfirmPanel({
+    title: deleting ? T.ownDeleteTitle : T.ownRestoreTitle,
+    lines: [[T.modHiddenListLbl, rec.cawId.slice(0, 10) + '…' + rec.cawId.slice(-6)]],
+    statusHtml: '<p class="small">' + esc(deleting ? T.ownDeleteNote : T.ownRestoreNote) + '</p>',
+    signLabel: deleting ? T.ownDeleteBtn : T.ownRestoreBtn,
+    doneText: deleting ? T.ownDeleteDone : T.ownRestoreDone,
+    onSign: async () => { await ownPostOp(action, post); },
+    afterSuccess: async () => {
+      if (deleting) {
+        modHidden.add(rec.cawId);
+        ownDeletedRemember(post);
+        ownPostRemoveFromDom(rec.cawId);
+        if (typeof postQuery !== 'undefined' && postQuery &&
+            String(postQuery).toLowerCase() === rec.cawId) {
+          await loadPostPage(postQuery);
+        }
+      } else {
+        modHidden.delete(rec.cawId);
+        ownDeletedForget(rec.cawId);
+      }
+      await modRefresh().catch(() => {});
+      if (typeof settingsQuery !== 'undefined' && settingsQuery) renderSettings();
+      else if (!deleting) refreshViewsForWallet();
+    },
+  });
+}
+
 /* v44: paint one rendered row for the author's sanction state:
    admins keep sanctioned authors' rows, dimmed and badged with
    the kind (Frozen / Banned); everyone else never has the row
@@ -5018,6 +5214,9 @@ async function postCard(a, opts) {
        it also appears on bookmark rows (noActions). */
     (!opts.nested && modIsAdmin()
       ? '<button type="button" class="xact x-mod" data-modact="' + (modPostHidden(a.cawId) ? 'unhide' : 'hide') + '" aria-label="' + esc(modPostHidden(a.cawId) ? T.modUnhideBtn : T.modHideBtn) + '"><span class="icring">' + IC_EYE_OFF + '</span><span class="xcount">' + esc(modPostHidden(a.cawId) ? T.modUnhideBtn : T.modHideBtn) + '</span></button>'
+      : '') +
+    (isOwnPost(a)
+      ? '<button type="button" class="xact x-own-delete" data-own-delete="1" aria-label="' + esc(T.ownDeleteBtn) + '"><span class="icring">' + IC_TRASH + '</span><span class="xcount">' + esc(T.ownDeleteBtn) + '</span></button>'
       : '') +
     '</div>';
   /* Nested rows (the original inside a Recaw) render NO
@@ -5520,7 +5719,14 @@ async function loadPostPage(cawId) {
      hidden state (non-admins) instead of the post. Admins fall
      through and see it, marked, with its Unhide control. */
   if (!modVisibleItem(post)) {
-    main.innerHTML = '<div class="empty-card">' + esc(T.modHiddenNote) + '</div>';
+    if (isOwnPost(post) && modPostHidden(post.cawId)) {
+      main.innerHTML = '<div class="empty-card"><p>' + esc(T.ownDeletedHiddenNote) + '</p>' +
+        '<p><button type="button" id="ownRestoreBtn">' + esc(T.ownRestoreBtn) + '</button></p></div>';
+      const rb = $('ownRestoreBtn');
+      if (rb) rb.onclick = () => ownPostConfirm('restore-own', post);
+    } else {
+      main.innerHTML = '<div class="empty-card">' + esc(T.modHiddenNote) + '</div>';
+    }
     $('threadBlock').style.display = 'none';
     $('quotesBlock').style.display = 'none';
     $('likedByBlock').style.display = 'none';
@@ -6383,7 +6589,8 @@ function refreshViewsForWallet() {
   else if (typeof profileQuery !== 'undefined' && profileQuery) loadProfile();
   else if (typeof bmQuery !== 'undefined' && bmQuery) loadBookmarksView();
   else if (typeof reactionsQuery !== 'undefined' && reactionsQuery) loadReactionsView();
-  else if (typeof mirrorQuery !== 'undefined' && mirrorQuery) loadMirrorView();
+  else if (typeof marketQuery !== 'undefined' && marketQuery) loadMarketView();
+  else if (typeof bridgeQuery !== 'undefined' && bridgeQuery) loadBridgeView();
   else if (typeof dexQuery !== 'undefined' && dexQuery) loadDexView();
   else if (typeof burnQuery !== 'undefined' && burnQuery) loadBurnView();
   else if (typeof namesQuery !== 'undefined' && namesQuery) renderNamesScreen();
@@ -6574,6 +6781,7 @@ function renderPwLocked(area) {
     (nextQuery === 'burnhawk' ? '<p class="pw-next-hint">' + esc(T.pwNextBurn) + '</p>' : '') +
     (nextQuery === 'names' ? '<p class="pw-next-hint">' + esc(T.pwNextNames) + '</p>' : '') +
     (nextQuery === 'getname' ? '<p class="pw-next-hint">' + esc(T.pwNextGetname) + '</p>' : '') +
+    (nextQuery === 'market' ? '<p class="pw-next-hint">' + esc(T.pwNextMarket) + '</p>' : '') +
     '<input type="password" id="pwUnlockPass" autocomplete="current-password" placeholder="' + esc(T.pwPasswordPh) + '">' +
     '<p id="pwUnlockErr"></p>' +
     '<div class="row"><button id="pwUnlockBtn" type="button">' + esc(T.pwUnlockBtn) + '</button>' +
@@ -6659,6 +6867,7 @@ async function pwStartSession(secretObj, opts) {
      the wall family — My names (M7) and Get a name (D8). */
   else if (nextQuery === 'names') location.replace(pageFile + '?names=1');
   else if (nextQuery === 'getname') location.replace(pageFile + '?getname=1');
+  else if (nextQuery === 'market') location.replace(pageFile + '?market=1');
 }
 /* v30: revive the tab-scoped session pwPersistSession saved
    when this tab last unlocked (or last acted), so moving
@@ -7164,6 +7373,20 @@ function renderSettings() {
   if (pwSession) {
     h += '<div class="pw-card"><div class="row"><button type="button" class="ghost" id="setLockNow">' + esc(T.setLockNow) + '</button></div></div>';
   }
+  if (pwSession) {
+    const ownDeleted = ownDeletedLoad(pwSession.address);
+    h += '<div class="pw-card"><h3 class="detail-h">' + esc(T.ownDeletedTitle) + '</h3>' +
+      '<p class="small">' + esc(T.ownDeletedNote) + '</p>' +
+      (ownDeleted.length
+        ? ownDeleted.map((r, i) => '<div class="menu-row wrow"><span class="grow">' +
+            '<a class="plink" href="' + postUrl(r.cawId) + '">' +
+            esc(r.text || (String(r.cawId).slice(0, 10) + '…' + String(r.cawId).slice(-6))) + '</a>' +
+            '<br><span class="small">#' + esc(r.nameId) + '</span></span>' +
+            '<button type="button" class="mini-btn" data-own-restore="' + i + '">' +
+            esc(T.ownRestoreBtn) + '</button></div>').join('')
+        : '<p class="small">' + esc(T.ownDeletedEmpty) + '</p>') +
+      '</div>';
+  }
   /* v38: moderation (admins only) — the hidden-post list with
      per-post Unhide, so a hide is reversible from here too. */
   if (pwSession && modIsAdmin()) {
@@ -7248,6 +7471,15 @@ function renderSettings() {
   });
   /* v38: moderation wiring (the cards above exist only for
      admins / the root, so every lookup here is guarded). */
+  area.querySelectorAll('[data-own-restore]').forEach(b => {
+    b.onclick = () => {
+      const rows = pwSession ? ownDeletedLoad(pwSession.address) : [];
+      const r = rows[Number(b.dataset.ownRestore)];
+      if (r) ownPostConfirm('restore-own', {
+        senderId: r.nameId, cawId: r.cawId, hash: r.txHash, text: r.text || '',
+      });
+    };
+  });
   area.querySelectorAll('[data-modunhide]').forEach(b => {
     b.onclick = () => modTogglePost({ cawId: b.dataset.modunhide });
   });
@@ -7754,6 +7986,7 @@ async function faucetDoClaim(i) {
 function confirmErrHtml(e) {
   /* v38: admin-op rejections carry their mapped string key. */
   if (e && e.adminKey) return '<span class="err">' + esc(T[e.adminKey] || T.modErrFail) + '</span>';
+  if (e && e.ownPostStatus) return '<span class="err">' + esc(T.ownPostFail) + '</span>' + errDetailHtml(e);
   if (e && e.message === 'not-owner') return '<span class="err">' + esc(T.actNotOwner) + '</span>';
   if (e && e.message === 'self-follow') return '<span class="err">' + esc(T.actSelfFollow) + '</span>';
   /* v33 (D8): the mint guard's named stops. */
@@ -7797,14 +8030,14 @@ function renderTradeWall(area, kind) {
   if (!vaultLoad()) {
     area.innerHTML =
       '<div class="nt-guide"><p>' + esc(T.tradeNeedUnlock) + '</p>' +
-      '<p><a class="nt-wallet-link" href="' + pageFile + '?wallet=1&next=' + kind + '">' + esc(T.mirrorOpenWallet) + '</a></p></div>';
+      '<p><a class="nt-wallet-link" href="' + pageFile + '?wallet=1&next=' + kind + '">' + esc(T.ntOpenWallet) + '</a></p></div>';
     return;
   }
   /* v33: the wall serves four views now — the two trade views
      (v29) plus My names (M7) and Get a name (D8), whose locked
      states get the same in-place treatment. The prefix keeps
      each wall's element ids unique. */
-  const p = kind === 'dex' ? 'dex' : kind === 'names' ? 'names' : kind === 'getname' ? 'gn' : 'burn';
+  const p = kind === 'dex' ? 'dex' : kind === 'names' ? 'names' : kind === 'getname' ? 'gn' : kind === 'market' ? 'market' : 'burn';
   area.innerHTML =
     '<div class="nt-guide"><p>' + esc(T.tradeNeedUnlock) + '</p>' +
     '<p>' + esc(T.pwLockedText) + '</p>' +
@@ -7823,6 +8056,7 @@ function renderTradeWall(area, kind) {
       if (kind === 'dex') loadDexView();
       else if (kind === 'names') renderNamesScreen();
       else if (kind === 'getname') { renderGetnameWallet(); renderMintArea(); }
+      else if (kind === 'market') loadMarketView();
       else loadBurnView();
     } catch (e) {
       err.innerHTML = '<span class="err">' + esc(T.pwUnlockWrong) + '</span>';
@@ -8341,9 +8575,9 @@ function renderComposer() {
   }
   /* v32 (D1): the plain-post draft. Only the plain composer
      loads it — a reply/quote composer never touches it — and
-     only while the composer holds no text, so a mirror text
-     adopted at boot (v19) always wins and is never overwritten
-     by a stored draft. Once loaded, the draft is this wallet's
+     only while the composer holds no text, so text already
+     in the composer is never overwritten by a stored draft.
+     Once loaded, the draft is this wallet's
      until it is posted or discarded. */
   if (typeof draftLoad === 'function' && !composerRef && !compDraft &&
       pwSession && compDraftFor !== pwSession.address) {
@@ -8473,10 +8707,6 @@ function renderComposer() {
   }
   /* v19: a one-shot note rides the composer's status line —
      e.g. a mirrored text that was shortened to the byte limit. */
-  if (mirrorNotice) {
-    const st = $('compStatus');
-    if (st) { st.innerHTML = '<span class="small">' + esc(mirrorNotice) + '</span>'; mirrorNotice = ''; }
-  }
   postBtn.onclick = async () => {
     /* v32 (M4): shorten long URLs in the body through cawl and
        WRITE THE RESULT BACK into the editor before the confirm
@@ -8526,7 +8756,6 @@ function renderComposer() {
           postedItem = { ...action, hash: filesTx, blockTs: new Date(action.ts * 1000).toISOString() };
         },
         afterSuccess: async () => {
-          mirrorResolveAfterPost(); /* v19: a mirrored post that landed resolves its inbox item */
           const wasRef = !!refNow;
           const inModal = composerInModal();
           compDraft = ''; composerRef = null; compDraftRestored = false;
@@ -8890,6 +9119,8 @@ function wireRowActions(div, a) {
   if (sh) sh.onclick = () => sharePostText(a, sh);
   const modBtn = foot.querySelector('[data-modact]');
   if (modBtn) modBtn.onclick = () => modTogglePost(a);
+  const ownDelBtn = foot.querySelector('[data-own-delete]');
+  if (ownDelBtn) ownDelBtn.onclick = () => ownPostConfirm('delete-own', a);
 }
 /* The Recaw choice sheet (the app's RecawChoiceSheet): plain
    Recaw, SuperRecaw (v14), Quote Recaw. Any unfinished
@@ -9943,264 +10174,476 @@ async function loadReactionsView() {
   }
 }
 
-/* ---------- v19: X -> CAW mirror inbox (receive side) ----------
-   The same receive-side inbox as the ETH web viewer's, fed by
-   the eth-caw-mirror Worker. The inbox token is the user's own
-   secret: it is NEVER in this page's source — he pastes it once
-   and it lives only in this browser's localStorage
-   (caw-mirror-token). The Worker calls here are reads plus
-   /done and /subscribe only; nothing here touches keys or
-   signing — a mirrored post is posted from the home composer by
-   the built-in posting wallet, exactly like a hand-typed one,
-   and the inbox item is resolved (/done) only once that post
-   has actually gone out. The Worker's X watch source is not
-   configured yet, so the setup card says so plainly; the inbox
-   and the manual intake work regardless. (MIRROR, the storage
-   keys, the byte truncation and the draft record live in the
-   shared section above, next to the bookmark store.) */
-let mirrorViewActive = false;
-let mirrorState = { items: null, loading: false, error: false };
-let mirrorItemsById = {};
-let mirrorItemId = null;        // deep-linked item (?item= / ?mirror=<id>), set at init
-let mirrorDoneAfterPost = null; // inbox item id resolved once its CAW post lands
-let mirrorNotice = '';          // one-shot note shown on the composer (truncation)
 
-function mirrorToken() {
-  try { return localStorage.getItem(MIRROR_TOKEN_KEY) || ''; } catch (e) { return ''; }
+/* ---------- CAWname market + name search ---------- */
+let marketState = {
+  query: '', length: 'all', scope: 'all', sort: 'alpha', shown: 60,
+  listings: new Map(), listingsLoaded: false, listingsError: false,
+  details: new Map(), detailPending: new Set(), busy: false, seq: 0,
+  status: '',
+};
+let marketSearchTimer = null;
+function marketConfigured() {
+  return /^0x[0-9a-fA-F]{40}$/.test(CAW_MARKETPLACE) &&
+    !/^0x0{40}$/i.test(CAW_MARKETPLACE);
 }
-function mirrorFetch(path, opts) {
-  opts = opts || {};
-  const headers = { 'Content-Type': 'application/json' };
-  const token = mirrorToken();
-  if (token) headers['X-Inbox-Token'] = token;
-  return fetch(MIRROR.baseUrl + path, {
-    method: opts.method || 'GET',
-    headers,
-    body: opts.body != null ? JSON.stringify(opts.body) : undefined,
-  }).then(res => {
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    return res.json().catch(() => ({}));
-  });
-}
-function mirrorTimeStr(item) {
-  const v = item.createdAt || item.timestamp || item.receivedAt || item.time;
-  if (v == null) return '';
-  const d = typeof v === 'number' ? new Date(v) : new Date(v);
-  return isNaN(d.getTime()) ? '' : relTime(Math.floor(d.getTime() / 1000));
-}
-/* "Post to CAW" / manual intake: stash the (byte-truncated)
-   text as the pending mirror draft and go home, where the
-   composer adopts it. Locked wallet / no name: the draft is
-   still kept, and the home composer + wallet view guide the
-   unlock — the text is never dropped. */
-function mirrorPrefill(text, id) {
-  const t = truncateToPostBytes(text);
-  mirrorDraftSave(t.text, id, t.truncated);
-  location.href = pageFile;
-}
-/* Called at init, before the composer renders: adopt a pending
-   mirror draft into the composer state. The stored record is
-   the source of truth and stays until a post lands, so the
-   wallet-unlock round trip (a separate page load) keeps it. */
-function mirrorAdoptDraft() {
-  const md = mirrorDraftLoad();
-  if (!md || !md.text) return;
-  compDraft = md.text;
-  mirrorDoneAfterPost = md.id != null ? md.id : null;
-  if (md.truncated) mirrorNotice = T.mirrorTruncated;
-}
-/* The composer's post-success hook: the mirrored post has
-   actually gone out, so resolve its inbox item and drop the
-   draft record. A failed send never reaches this — the item
-   stays pending and the draft stays kept. */
-function mirrorResolveAfterPost() {
-  const md = mirrorDraftLoad();
-  mirrorDoneAfterPost = null;
-  if (!md) return;
-  mirrorDraftClear();
-  if (md.id != null) mirrorDone(md.id).catch(() => {});
-}
-function mirrorDone(id) {
-  return mirrorFetch('/done', { method: 'POST', body: { id: isNaN(Number(id)) ? id : Number(id) } });
-}
-function loadMirrorPending() {
-  if (mirrorState.loading) return;
-  if (!mirrorToken()) {
-    mirrorState.items = []; mirrorState.error = false;
-    if (mirrorViewActive) renderMirrorList();
-    return;
-  }
-  mirrorState.loading = true;
-  mirrorFetch('/pending').then(b => {
-    const items = Array.isArray(b) ? b : (b.items || b.pending || []);
-    mirrorState.items = items;
-    mirrorItemsById = {};
-    items.forEach(it => { if (it && it.id != null) mirrorItemsById[String(it.id)] = it; });
-    mirrorState.error = false;
-  }).catch(() => {
-    mirrorState.error = true;
-    if (!mirrorState.items) mirrorState.items = [];
-  }).finally(() => {
-    mirrorState.loading = false;
-    if (mirrorViewActive) renderMirrorList();
-  });
-}
-function mirrorItemHtml(item) {
-  const hl = mirrorItemId != null && String(mirrorItemId) === String(item.id);
-  let h = '<div class="mirror-item' + (hl ? ' hl' : '') + '" data-mirror-item="' + esc(item.id) + '">';
-  h += '<div class="mi-text">' + linkify(item.text || '') + '</div>';
-  h += '<div class="mi-meta">';
-  if (item.sourceUrl && /^https?:\/\//i.test(item.sourceUrl)) h += '<a href="' + esc(item.sourceUrl) + '" target="_blank" rel="noopener nofollow">' + esc(T.sourceLink) + '</a>';
-  const tm = mirrorTimeStr(item);
-  if (tm) h += '<span>' + esc(tm) + '</span>';
-  h += '</div>';
-  h += '<div class="mi-actions"><button type="button" data-mirror-post="' + esc(item.id) + '">' + esc(T.mirrorPost) + '</button>' +
-    '<button type="button" class="ghost" data-mirror-dismiss="' + esc(item.id) + '">' + esc(T.mirrorDismiss) + '</button></div>';
-  h += '</div>';
-  return h;
-}
-function renderMirrorList() {
-  const box = $('mirrorList');
-  if (!box) return;
-  if (!mirrorToken()) {
-    box.innerHTML = '<p class="bm-note">' + esc(T.pendingNeedToken) + '</p>';
-    return;
-  }
-  if (mirrorState.loading && mirrorState.items === null) {
-    box.innerHTML = '<p class="bm-note">' + esc(T.loading) + '</p>';
-    return;
-  }
-  if (mirrorState.error && !(mirrorState.items || []).length) {
-    box.innerHTML = '<p class="bm-note"><span class="err">' + esc(T.mirrorLoadErr) + '</span></p>';
-    return;
-  }
-  if (!mirrorState.items || !mirrorState.items.length) {
-    box.innerHTML = '<p class="bm-note">' + esc(T.pendingEmpty) + '</p>';
-    return;
-  }
-  box.innerHTML = mirrorState.items.map(mirrorItemHtml).join('');
-  box.querySelectorAll('[data-mirror-post]').forEach(b => { b.onclick = () => onMirrorPost(b); });
-  box.querySelectorAll('[data-mirror-dismiss]').forEach(b => { b.onclick = () => onMirrorDismiss(b); });
-  if (mirrorItemId != null) {
-    const el = box.querySelector('[data-mirror-item="' + CSS.escape(String(mirrorItemId)) + '"]');
-    if (el) setTimeout(() => el.scrollIntoView({ block: 'center' }), 60);
-  }
-}
-function renderMirrorNotifyRow() {
-  const row = $('mirrorNotifyRow');
-  if (!row) return;
-  const pushOk = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-  if (!pushOk) row.innerHTML = '<span class="small">' + esc(T.mirrorNotifyUnsupported) + '</span>';
-  else if (Notification.permission === 'granted') row.innerHTML = '<span class="small">' + esc(T.mirrorNotifyOn) + '</span>';
-  else if (Notification.permission === 'denied') row.innerHTML = '<span class="small">' + esc(T.mirrorNotifyDenied) + '</span>';
-  else {
-    row.innerHTML = '<button type="button" class="ghost" id="mirrorNotifyBtn">' + esc(T.mirrorNotify) + '</button>';
-    $('mirrorNotifyBtn').onclick = onMirrorNotify;
-  }
-}
-function loadMirrorView() {
-  mirrorViewActive = true;
-  const area = $('mirrorArea');
+function loadBridgeView() {
+  const area = $('bridgeArea');
   if (!area) return;
-  /* A re-render (wallet state changed, token saved) keeps what
-     was typed into the manual card and the token box. */
-  const keepText = ($('mirrorManualText') || {}).value || '';
-  const keepUrl = ($('mirrorManualUrl') || {}).value || '';
-  let h = '';
-  if (!pwSession || !pwActing()) {
-    h += '<div class="nt-guide"><p>' + esc(T.mirrorNeedConnect) + '</p>' +
-      '<p><a class="nt-wallet-link" href="' + pageFile + '?wallet=1">' + esc(T.mirrorOpenWallet) + '</a></p></div>';
+  area.innerHTML =
+    '<section class="block"><p><b>' + esc(T.navBridge) + '</b></p>' +
+    '<p>' + esc(T.bridgeBody) + '</p>' +
+    '<p class="small">' + esc(T.bridgeNote) + '</p></section>';
+}
+async function marketFetchListings() {
+  const map = new Map();
+  if (!marketConfigured()) return map;
+  let offset = 0;
+  for (;;) {
+    const hex = await ethCall(CAW_MARKETPLACE,
+      SEL.marketGetListings + word(offset) + word(200));
+    const rows = decodeMarketListings(hex);
+    for (const r of rows) map.set(Number(r.id), r);
+    if (rows.length < 200) break;
+    offset += rows.length;
+    if (offset > 100000) break;
   }
-  const saved = !!mirrorToken();
-  h += '<div class="mirror-card"><h3>' + esc(T.navMirror) + '</h3>' +
-    '<p class="small">' + esc(T.mirrorWatchOff) + '</p>' +
-    '<label class="small" for="mirrorTokenInput">' + esc(T.mirrorTokenLabel) + '</label>' +
-    '<div class="mirror-tokenrow"><input id="mirrorTokenInput" type="password" autocomplete="off" placeholder="' +
-      esc(saved ? T.mirrorTokenSaved : T.mirrorTokenPh) + '">' +
-    '<button type="button" id="mirrorSaveBtn">' + esc(T.mirrorSave) + '</button></div>' +
-    (saved ? '<p class="small">' + esc(T.mirrorTokenSaved) + '</p>' : '') +
-    '<div class="mirror-actions" id="mirrorNotifyRow"></div></div>';
-  h += '<div class="mirror-card"><h3>' + esc(T.manualTitle) + '</h3>' +
-    '<textarea id="mirrorManualText" rows="4" placeholder="' + esc(T.manualTextPh) + '">' + esc(keepText) + '</textarea>' +
-    '<input type="text" id="mirrorManualUrl" placeholder="' + esc(T.manualUrlPh) + '" value="' + esc(keepUrl) + '">' +
-    '<div class="mirror-actions"><button type="button" id="mirrorManualBtn">' + esc(T.manualBtn) + '</button>' +
-    '<span class="small err" id="mirrorManualMsg" style="display:none"></span></div></div>';
-  h += '<div class="mirror-head"><h3>' + esc(T.pendingTitle) + '</h3>' +
-    '<button type="button" class="ghost" id="mirrorReloadBtn">' + esc(T.mirrorReload) + '</button></div>' +
-    '<p class="small err" id="mirrorListMsg" style="display:none;padding:0 16px"></p>' +
-    '<div id="mirrorList"></div>';
-  area.innerHTML = h;
-  renderMirrorNotifyRow();
-  renderMirrorList();
-  $('mirrorSaveBtn').onclick = () => {
-    const v = ($('mirrorTokenInput').value || '').trim();
-    try {
-      if (v) localStorage.setItem(MIRROR_TOKEN_KEY, v);
-      else localStorage.removeItem(MIRROR_TOKEN_KEY);
-    } catch (e) {}
-    mirrorState.items = null; mirrorState.error = false;
-    loadMirrorView();
-    loadMirrorPending();
-  };
-  $('mirrorReloadBtn').onclick = () => { mirrorState.items = null; renderMirrorList(); loadMirrorPending(); };
-  $('mirrorManualBtn').onclick = onMirrorManual;
-  loadMirrorPending();
+  return map;
 }
-function onMirrorPost(btn) {
-  const item = mirrorItemsById[btn.getAttribute('data-mirror-post')];
-  if (!item) return;
-  mirrorPrefill(item.text || '', item.id);
+async function marketRefreshListings() {
+  if (!marketConfigured()) {
+    marketState.listings = new Map();
+    marketState.listingsLoaded = true;
+    marketState.listingsError = false;
+    return;
+  }
+  try {
+    marketState.listings = await marketFetchListings();
+    marketState.listingsError = false;
+  } catch (e) {
+    marketState.listingsError = true;
+  }
+  marketState.listingsLoaded = true;
 }
-function onMirrorDismiss(btn) {
-  const id = btn.getAttribute('data-mirror-dismiss');
-  btn.disabled = true;
-  mirrorDone(id).then(() => {
-    mirrorState.items = (mirrorState.items || []).filter(it => String(it.id) !== String(id));
-    delete mirrorItemsById[String(id)];
-    /* A dismissed item must not leave its draft behind either. */
-    const md = mirrorDraftLoad();
-    if (md && md.id != null && String(md.id) === String(id)) mirrorDraftClear();
-    renderMirrorList();
-  }).catch(() => {
-    btn.disabled = false;
-    const m = $('mirrorListMsg');
-    if (m) { m.textContent = T.mirrorLoadErr; m.style.display = ''; }
+function marketRows() {
+  const rows = [];
+  const upTo = Math.min(nameDir.upTo, nameDir.names.length - 1);
+  for (let id = 1; id <= upTo; id++) {
+    const name = nameDir.names[id];
+    if (!name) continue;
+    const listing = marketState.listings.get(id) || null;
+    rows.push({
+      id, name,
+      price: listing ? listing.price : null,
+      seller: listing ? listing.seller : null,
+    });
+  }
+  return rows;
+}
+function marketFilteredRows() {
+  const mineIds = new Set((pwNames || []).map(t => Number(t.id)));
+  return marketFilterSort(marketRows(), {
+    query: marketState.query,
+    length: marketState.length,
+    scope: marketState.scope,
+    sort: marketState.sort,
+    listedIds: new Set(marketState.listings.keys()),
+    mineIds,
   });
 }
-function onMirrorManual() {
-  const text = (($('mirrorManualText') || {}).value || '').trim();
-  const url = (($('mirrorManualUrl') || {}).value || '').trim();
-  const msg = $('mirrorManualMsg');
-  if (!text) {
-    if (msg) { msg.textContent = url ? T.manualUrlOnly : T.manualEmpty; msg.style.display = ''; }
+function marketOption(value, label, current) {
+  return '<option value="' + esc(value) + '"' +
+    (String(value) === String(current) ? ' selected' : '') + '>' + esc(label) + '</option>';
+}
+function loadMarketView() {
+  const area = $('marketArea');
+  if (!area) return;
+  const lengthOptions = [marketOption('all', T.marketAllLengths, marketState.length)]
+    .concat([1, 2, 3, 4, 5, 6, 7].map(n =>
+      marketOption(String(n), T.marketChars.replace('{n}', String(n)), marketState.length)))
+    .concat([marketOption('8+', T.marketCharsPlus, marketState.length)]).join('');
+  area.innerHTML =
+    '<section class="block market-head">' +
+    '<p>' + esc(T.marketIntro) + '</p>' +
+    '<p class="small">' + esc(T.marketFeeFree) + ' · qCAW</p>' +
+    (!marketConfigured()
+      ? '<div class="market-pending"><p><b>' + esc(T.marketPending) + '</b></p>' +
+        '<p><a class="chip" href="' + esc(CAW_MARKETPLACE_DEPLOY_URL) + '">' +
+        esc(T.marketDeploy) + ' →</a></p></div>'
+      : '') +
+    '<div class="market-controls">' +
+    '<input id="marketSearch" type="search" autocomplete="off" spellcheck="false" placeholder="' +
+      esc(T.marketSearchPh) + '" value="' + esc(marketState.query) + '">' +
+    '<select id="marketScope" aria-label="' + esc(T.marketAll) + '">' +
+      marketOption('all', T.marketAll, marketState.scope) +
+      marketOption('listed', T.marketListed, marketState.scope) +
+      marketOption('mine', T.marketMine, marketState.scope) +
+    '</select>' +
+    '<select id="marketLength" aria-label="' + esc(T.marketAllLengths) + '">' + lengthOptions + '</select>' +
+    '<select id="marketSort" aria-label="' + esc(T.marketSortAlpha) + '">' +
+      marketOption('alpha', T.marketSortAlpha, marketState.sort) +
+      marketOption('length', T.marketSortLength, marketState.sort) +
+      marketOption('newest', T.marketSortNewest, marketState.sort) +
+      marketOption('price-low', T.marketSortPriceLow, marketState.sort) +
+      marketOption('price-high', T.marketSortPriceHigh, marketState.sort) +
+    '</select>' +
+    '<button type="button" class="ghost" id="marketReloadBtn">' + esc(T.marketReload) + '</button>' +
+    '</div>' +
+    '<p class="small" id="marketStatus"></p>' +
+    '<p id="marketActionStatus">' + (marketState.status || '') + '</p>' +
+    '</section>' +
+    '<div id="marketResults"></div>';
+  const search = $('marketSearch');
+  search.addEventListener('input', () => {
+    marketState.query = search.value;
+    marketState.shown = 60;
+    if (marketSearchTimer) clearTimeout(marketSearchTimer);
+    marketSearchTimer = setTimeout(renderMarketResults, 120);
+  });
+  $('marketScope').onchange = e => {
+    marketState.scope = e.target.value; marketState.shown = 60; renderMarketResults();
+  };
+  $('marketLength').onchange = e => {
+    marketState.length = e.target.value; marketState.shown = 60; renderMarketResults();
+  };
+  $('marketSort').onchange = e => {
+    marketState.sort = e.target.value; marketState.shown = 60; renderMarketResults();
+  };
+  $('marketReloadBtn').onclick = () => {
+    marketState.details.clear();
+    marketState.listingsLoaded = false;
+    loadMarketView();
+  };
+  renderMarketResults();
+  const seq = ++marketState.seq;
+  Promise.all([
+    ensureNameDirectory(() => { if (seq === marketState.seq) renderMarketResults(); }).catch(() => false),
+    marketRefreshListings(),
+  ]).then(() => {
+    if (seq === marketState.seq) renderMarketResults();
+  });
+}
+function marketSetStatus(html) {
+  marketState.status = html || '';
+  const el = $('marketActionStatus');
+  if (el) el.innerHTML = marketState.status;
+}
+function renderMarketResults() {
+  const box = $('marketResults');
+  const status = $('marketStatus');
+  if (!box) return;
+  const dir = nameDirStatus();
+  const rows = marketFilteredRows();
+  if (status) {
+    let txt = T.marketCount.replace('{n}', String(rows.length));
+    if (!dir.complete && dir.total > 0) {
+      txt += ' · ' + T.dirBuilding.replace('{done}', String(dir.done))
+        .replace('{total}', String(dir.total));
+    }
+    if (marketConfigured() && !marketState.listingsLoaded) txt += ' · ' + T.loading;
+    if (marketState.listingsError) txt += ' · ' + T.marketLoadFail;
+    status.textContent = txt;
+  }
+  if (marketState.scope === 'mine' && !pwSession) {
+    box.innerHTML = '<div class="nt-guide"><p>' + esc(T.marketNeedWallet) + '</p>' +
+      '<p><a class="nt-wallet-link" href="' + pageFile + '?wallet=1&next=market">' +
+      esc(T.ntOpenWallet) + '</a></p></div>';
     return;
   }
-  mirrorPrefill(text, null);
-}
-function urlB64ToUint8Array(b64) {
-  const pad = '='.repeat((4 - (b64.length % 4)) % 4);
-  const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
-  const out = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
-  return out;
-}
-function onMirrorNotify() {
-  if (!mirrorToken()) {
-    const m = $('mirrorListMsg');
-    if (m) { m.textContent = T.mirrorNeedToken; m.style.display = ''; }
+  if (!rows.length) {
+    box.innerHTML = '<p class="bm-note">' + esc(dir.complete ? T.marketNoMatch : T.loading) + '</p>';
     return;
   }
-  Notification.requestPermission().then(perm => {
-    if (perm !== 'granted') { renderMirrorNotifyRow(); return; }
-    return mirrorFetch('/vapid-public').catch(() => null).then(v => {
-      const key = (v && (v.publicKey || v.key)) || MIRROR.vapidPublicKey;
-      return navigator.serviceWorker.ready.then(reg =>
-        reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(key) })
-      ).then(sub =>
-        mirrorFetch('/subscribe', { method: 'POST', body: { subscription: sub.toJSON ? sub.toJSON() : sub } })
-      ).then(() => renderMirrorNotifyRow());
+  const visible = rows.slice(0, marketState.shown);
+  box.innerHTML = visible.map(marketRowHtml).join('') +
+    (rows.length > visible.length
+      ? '<div class="loadmore"><button type="button" class="ghost" id="marketMoreBtn">' +
+        esc(T.marketMore) + '</button></div>'
+      : '');
+  const more = $('marketMoreBtn');
+  if (more) more.onclick = () => {
+    marketState.shown += 60;
+    renderMarketResults();
+  };
+  box.querySelectorAll('[data-market-list]').forEach(b => {
+    b.onclick = () => marketStartAction('list', Number(b.getAttribute('data-market-list')));
+  });
+  box.querySelectorAll('[data-market-update]').forEach(b => {
+    b.onclick = () => marketStartAction('update', Number(b.getAttribute('data-market-update')));
+  });
+  box.querySelectorAll('[data-market-cancel]').forEach(b => {
+    b.onclick = () => marketStartAction('cancel', Number(b.getAttribute('data-market-cancel')));
+  });
+  box.querySelectorAll('[data-market-buy]').forEach(b => {
+    b.onclick = () => marketStartAction('buy', Number(b.getAttribute('data-market-buy')));
+  });
+  marketFetchDetails(visible.map(r => r.id));
+}
+function marketRowHtml(r) {
+  const detail = marketState.details.get(r.id) || null;
+  const owner = detail && detail.owner ? detail.owner : null;
+  const deposit = detail && detail.deposit != null ? detail.deposit : null;
+  const me = pwSession ? pwSession.address.toLowerCase() : null;
+  const mine = !!(me && ((owner && owner.toLowerCase() === me) ||
+    (pwNames || []).some(t => Number(t.id) === r.id)));
+  const sellerMine = !!(me && r.seller && r.seller.toLowerCase() === me);
+  const len = Array.from(r.name).length;
+  let action = '';
+  if (marketConfigured()) {
+    if (!pwSession) {
+      if (r.price != null) {
+        action = '<a class="chip" href="' + pageFile + '?wallet=1&next=market">' +
+          esc(T.ntOpenWallet) + '</a>';
+      }
+    } else if (sellerMine) {
+      action =
+        '<div class="market-action">' +
+        '<input id="market-price-' + r.id + '" inputmode="decimal" autocomplete="off" ' +
+          'placeholder="' + esc(T.marketPricePh) + '" value="' +
+          esc(rawToInputStr(r.price, 18)) + '">' +
+        '<button type="button" data-market-update="' + r.id + '">' + esc(T.marketUpdatePrice) + '</button>' +
+        '<button type="button" class="ghost" data-market-cancel="' + r.id + '">' + esc(T.marketCancel) + '</button>' +
+        '</div>';
+    } else if (mine && r.price == null) {
+      action =
+        '<div class="market-action">' +
+        '<input id="market-price-' + r.id + '" inputmode="decimal" autocomplete="off" ' +
+          'placeholder="' + esc(T.marketPricePh) + '">' +
+        '<button type="button" data-market-list="' + r.id + '">' + esc(T.marketList) + '</button>' +
+        '</div>';
+    } else if (r.price != null && !mine) {
+      action = '<button type="button" data-market-buy="' + r.id + '">' + esc(T.marketBuy) + '</button>';
+    }
+  }
+  return '<article class="market-row">' +
+    '<div class="market-main">' +
+    '<div class="market-name"><a class="plink" href="' + profUrl(r.name) + '">@' + esc(r.name) + '</a></div>' +
+    '<div class="small">#' + r.id + ' · ' + esc(T.marketLength) + ' ' + len + '</div>' +
+    '<div class="small">' + esc(T.marketOwner) + ': ' +
+      (owner ? esc(shortAddr(owner)) : '…') + '</div>' +
+    '<div class="small">' + esc(T.marketDeposit) + ': ' +
+      (deposit == null ? '…' : esc(fmtQcaw(deposit)) + ' qCAW') + '</div>' +
+    (r.seller
+      ? '<div class="small">' + esc(T.marketSeller) + ': ' + esc(shortAddr(r.seller)) + '</div>'
+      : '') +
+    '</div>' +
+    '<div class="market-side">' +
+    (r.price != null
+      ? '<div class="market-price">' + esc(fmtQcaw(r.price)) + ' qCAW</div>'
+      : '<div class="small">' + esc(T.marketNotListed) + '</div>') +
+    action +
+    '</div></article>';
+}
+async function marketFetchDetails(ids) {
+  const wanted = [...new Set(ids)].filter(id =>
+    !marketState.details.has(id) && !marketState.detailPending.has(id));
+  if (!wanted.length) return;
+  wanted.forEach(id => marketState.detailPending.add(id));
+  const reqs = [];
+  for (const id of wanted) {
+    reqs.push({ jsonrpc: '2.0', id: 'owner-' + id, method: 'eth_call',
+      params: [{ to: CAW_NAME, data: SEL.ownerOf + word(id) }, 'latest'] });
+    reqs.push({ jsonrpc: '2.0', id: 'deposit-' + id, method: 'eth_call',
+      params: [{ to: CAW_NAME, data: SEL.cawBalanceOf + word(id) }, 'latest'] });
+  }
+  try {
+    const res = await fetchTimeout(RPC, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(reqs),
     });
-  }).catch(() => renderMirrorNotifyRow());
+    const j = await res.json();
+    if (Array.isArray(j)) {
+      const byId = new Map(j.map(r => [String(r.id), r]));
+      for (const id of wanted) {
+        const ownerRes = byId.get('owner-' + id);
+        const depRes = byId.get('deposit-' + id);
+        marketState.details.set(id, {
+          owner: ownerRes && ownerRes.result ? decAddrRet(ownerRes.result) : null,
+          deposit: depRes && depRes.result ? decUintRet(depRes.result) : null,
+        });
+      }
+    }
+  } catch (e) {
+    for (const id of wanted) {
+      if (!marketState.details.has(id)) {
+        marketState.details.set(id, { owner: null, deposit: null });
+      }
+    }
+  } finally {
+    wanted.forEach(id => marketState.detailPending.delete(id));
+  }
+  if ($('marketResults')) renderMarketResults();
+}
+async function marketFreshState(id) {
+  const [owner, deposit, listingHex] = await Promise.all([
+    readAddr(CAW_NAME, SEL.ownerOf + word(id)),
+    readUint(CAW_NAME, SEL.cawBalanceOf + word(id)).catch(() => null),
+    ethCall(CAW_MARKETPLACE, SEL.marketListingOf + word(id)),
+  ]);
+  return { owner, deposit, listing: decodeMarketListingOf(listingHex) };
+}
+async function marketEnsureNftApproval(id, setStatus) {
+  const me = pwSession.address;
+  const [approved, all] = await Promise.all([
+    readAddr(CAW_NAME, SEL.getApproved + word(id)).catch(() => null),
+    readUint(CAW_NAME, SEL.isApprovedForAll + encAddr(me) + encAddr(CAW_MARKETPLACE))
+      .then(v => v !== 0n).catch(() => false),
+  ]);
+  if (all || (approved && approved.toLowerCase() === CAW_MARKETPLACE.toLowerCase())) return;
+  setStatus('<span class="small">' + esc(T.marketApproveNft) + '</span>');
+  await sendLocalTx(pwSession.keyBytes, {
+    to: CAW_NAME,
+    data: buildNftApproveCalldata(CAW_MARKETPLACE, id),
+    gasFallback: 100000,
+  });
+}
+async function marketAfterTx(id) {
+  marketState.details.delete(id);
+  await marketRefreshListings();
+  try { await pwLoadNames(); } catch (e) {}
+  syncChrome();
+  renderComposer();
+  renderMarketResults();
+}
+async function marketStartAction(kind, id) {
+  if (marketState.busy) return;
+  if (!marketConfigured()) return;
+  if (!pwSession) {
+    location.href = pageFile + '?wallet=1&next=market';
+    return;
+  }
+  const name = nameDir.names[id] || ('#' + id);
+  let price = null;
+  if (kind === 'list' || kind === 'update') {
+    const input = $('market-price-' + id);
+    price = parseAmount(input ? input.value : '');
+    if (price === null || price <= 0n) {
+      marketSetStatus('<span class="err">' + esc(T.marketBadPrice) + '</span>');
+      return;
+    }
+  }
+  marketState.busy = true;
+  let fresh;
+  try {
+    fresh = await marketFreshState(id);
+  } catch (e) {
+    marketState.busy = false;
+    marketSetStatus('<span class="err">' + esc(T.marketLoadFail) + '</span>' + errDetailHtml(e));
+    return;
+  }
+  const me = pwSession.address.toLowerCase();
+  const listing = fresh.listing;
+  const stale = (msg) => {
+    marketState.busy = false;
+    marketSetStatus('<span class="warn">' + esc(msg || T.marketStale) + '</span>');
+    marketRefreshListings().then(renderMarketResults);
+  };
+  if (kind === 'list') {
+    if (!fresh.owner || fresh.owner.toLowerCase() !== me || listing.active) return stale();
+  } else if (kind === 'update' || kind === 'cancel') {
+    if (!listing.active || !listing.seller || listing.seller.toLowerCase() !== me ||
+        !fresh.owner || fresh.owner.toLowerCase() !== me) return stale();
+  } else if (kind === 'buy') {
+    if (!listing.active || !listing.seller || listing.seller.toLowerCase() === me ||
+        !fresh.owner || fresh.owner.toLowerCase() !== listing.seller.toLowerCase()) return stale();
+    price = listing.price;
+  }
+  const titleKey = kind === 'list' ? 'marketConfirmList'
+    : kind === 'cancel' ? 'marketConfirmCancel'
+    : kind === 'buy' ? 'marketConfirmBuy' : 'marketConfirmUpdate';
+  const doneKey = kind === 'list' ? 'marketDoneList'
+    : kind === 'cancel' ? 'marketDoneCancel'
+    : kind === 'buy' ? 'marketDoneBuy' : 'marketDoneUpdate';
+  const lines = [
+    [T.marketId, '#' + id],
+    [T.marketPrice, fmtQcaw(price == null ? listing.price : price) + ' qCAW'],
+    [T.marketDeposit, fresh.deposit == null ? '—' : fmtQcaw(fresh.deposit) + ' qCAW'],
+    [T.marketFeeFree, '0 qCAW'],
+  ];
+  if (kind === 'buy') lines.push([T.marketSeller, shortAddr(listing.seller)]);
+  openConfirmPanel({
+    title: T[titleKey].replace('{name}', name),
+    lines,
+    statusHtml: '<span class="warn">' + esc(T.marketWarnDeposit) + '</span>',
+    signLabel: kind === 'list' ? T.marketList
+      : kind === 'cancel' ? T.marketCancel
+      : kind === 'buy' ? T.marketBuy : T.marketUpdatePrice,
+    doneText: T[doneKey],
+    onSign: async setStatus => {
+      try {
+        const now = await marketFreshState(id);
+        if (kind === 'list') {
+          if (!now.owner || now.owner.toLowerCase() !== me || now.listing.active) {
+            throw new Error(T.marketStale);
+          }
+          await marketEnsureNftApproval(id, setStatus);
+          setStatus('<span class="small">' + esc(T.actSending) + '</span>');
+          await sendLocalTx(pwSession.keyBytes, {
+            to: CAW_MARKETPLACE,
+            data: buildMarketListCalldata(id, price),
+            gasFallback: 220000,
+          });
+        } else if (kind === 'update') {
+          if (!now.listing.active || !now.listing.seller ||
+              now.listing.seller.toLowerCase() !== me ||
+              !now.owner || now.owner.toLowerCase() !== me) throw new Error(T.marketStale);
+          await marketEnsureNftApproval(id, setStatus);
+          setStatus('<span class="small">' + esc(T.actSending) + '</span>');
+          await sendLocalTx(pwSession.keyBytes, {
+            to: CAW_MARKETPLACE,
+            data: buildMarketUpdatePriceCalldata(id, price),
+            gasFallback: 160000,
+          });
+        } else if (kind === 'cancel') {
+          if (!now.listing.active || !now.listing.seller ||
+              now.listing.seller.toLowerCase() !== me) throw new Error(T.marketStale);
+          await sendLocalTx(pwSession.keyBytes, {
+            to: CAW_MARKETPLACE,
+            data: buildMarketCancelCalldata(id),
+            gasFallback: 160000,
+          });
+        } else if (kind === 'buy') {
+          if (!now.listing.active || !now.listing.seller ||
+              now.listing.seller.toLowerCase() === me ||
+              now.listing.price !== price ||
+              !now.owner || now.owner.toLowerCase() !== now.listing.seller.toLowerCase()) {
+            throw new Error(T.marketStale);
+          }
+          const [bal, allow, qom] = await Promise.all([
+            readUint(QCAW, SEL.balanceOf + encAddr(pwSession.address)),
+            readUint(QCAW, SEL.allowance + encAddr(pwSession.address) + encAddr(CAW_MARKETPLACE)),
+            rpc('eth_getBalance', [pwSession.address, 'latest']).then(h => BigInt(h)),
+          ]);
+          if (bal < price) throw new Error(T.notEnoughQcaw);
+          if (qom === 0n) throw new Error(T.tradeGasWarn);
+          if (allow !== price) {
+            setStatus('<span class="small">' + esc(T.marketApproveQcaw) + '</span>');
+            await sendLocalTx(pwSession.keyBytes, {
+              to: QCAW,
+              data: buildApproveToCalldata(CAW_MARKETPLACE, price),
+              gasFallback: 80000,
+            });
+          }
+          setStatus('<span class="small">' + esc(T.actSending) + '</span>');
+          await sendLocalTx(pwSession.keyBytes, {
+            to: CAW_MARKETPLACE,
+            data: buildMarketBuyMaxCalldata(id, price),
+            gasFallback: 300000,
+          });
+        }
+      } finally {
+        marketState.busy = false;
+      }
+    },
+    afterSuccess: async () => { await marketAfterTx(id); },
+  });
+  /* openConfirmPanel owns the busy flag from here; if the user
+     cancels, the next click must not stay blocked. */
+  const cancelBtn = $('confirmCancelBtn');
+  if (cancelBtn) {
+    const prev = cancelBtn.onclick;
+    cancelBtn.onclick = () => { marketState.busy = false; if (prev) prev(); };
+  }
 }
 
 /* ---------- chrome sync: sidebar + drawer summaries (v13) ----------
@@ -10329,7 +10772,8 @@ async function syncChrome() {
     : (typeof searchQuery !== 'undefined' && searchQuery) ? 'search'
     : (typeof bmQuery !== 'undefined' && bmQuery) ? 'bookmarks'
     : (typeof reactionsQuery !== 'undefined' && reactionsQuery) ? 'reactions'
-    : (typeof mirrorQuery !== 'undefined' && mirrorQuery) ? 'mirror'
+    : (typeof marketQuery !== 'undefined' && marketQuery) ? 'market'
+    : (typeof bridgeQuery !== 'undefined' && bridgeQuery) ? 'bridge'
     : (typeof dexQuery !== 'undefined' && dexQuery) ? 'dex'
     : (typeof burnQuery !== 'undefined' && burnQuery) ? 'burnhawk'
     : (typeof walletQuery !== 'undefined' && walletQuery) ? 'wallet'
@@ -10347,14 +10791,9 @@ const postQuery = new URLSearchParams(location.search).get('post');
 const searchQuery = new URLSearchParams(location.search).get('q');
 const bmQuery = new URLSearchParams(location.search).get('bookmarks');
 const reactionsQuery = new URLSearchParams(location.search).get('reactions');
-/* v19: the mirror inbox — ?mirror=1 opens it; the item deep
-   link is ?mirror=1&item=<id>, and ?mirror=<id> is accepted as
-   the same deep link (the push worker lands on the first form). */
-const mirrorParam = new URLSearchParams(location.search).get('mirror');
-const mirrorItemParam = new URLSearchParams(location.search).get('item');
-const mirrorQuery = mirrorParam != null ? '1' : null;
-mirrorItemId = mirrorItemParam != null ? mirrorItemParam
-  : (mirrorParam != null && mirrorParam !== '' && mirrorParam !== '1' ? mirrorParam : null);
+/* CAWname market + ETH⇔QL1 development notice. */
+const marketQuery = new URLSearchParams(location.search).get('market');
+const bridgeQuery = new URLSearchParams(location.search).get('bridge');
 /* v22: HuntersDEX and BurnHawk are views of their own,
    opened from the drawer / sidebar rows like the others. */
 const dexQuery = new URLSearchParams(location.search).get('dex');
@@ -10365,7 +10804,7 @@ const burnQuery = new URLSearchParams(location.search).get('burnhawk');
    alone. Links saved before v15 point at the old stacked
    blocks (#pwallet / #lookup / #getname); treat those hashes
    as the matching view so old bookmarks still land right. */
-const hashView = (!postQuery && !profileQuery && !bmQuery && !searchQuery && !mirrorQuery)
+const hashView = (!postQuery && !profileQuery && !bmQuery && !searchQuery && !marketQuery && !bridgeQuery)
   ? { '#pwallet': 'wallet', '#lookup': 'lookup', '#getname': 'getname' }[location.hash] : null;
 const nextQuery = new URLSearchParams(location.search).get('next');
 const walletQuery = new URLSearchParams(location.search).get('wallet') || (hashView === 'wallet' ? '1' : null);
@@ -10423,10 +10862,14 @@ if (postQuery && /^0x[0-9a-fA-F]{64}$/.test(postQuery)) {
   document.body.classList.add('reactions-mode');
   $('viewReactions').style.display = '';
   loadReactionsView();
-} else if (mirrorQuery) {
-  document.body.classList.add('mirror-mode');
-  $('viewMirror').style.display = '';
-  loadMirrorView();
+} else if (marketQuery) {
+  document.body.classList.add('market-mode');
+  $('viewMarket').style.display = '';
+  loadMarketView();
+} else if (bridgeQuery) {
+  document.body.classList.add('bridge-mode');
+  $('viewBridge').style.display = '';
+  loadBridgeView();
 } else if (dexQuery) {
   document.body.classList.add('dex-mode');
   $('viewDex').style.display = '';
@@ -10587,7 +11030,6 @@ renderGetnameWallet();
 renderMintArea();
 renderPw();
 if (addQuery && walletQuery) { pwView = 'add'; renderPw(); } /* v34: Settings' Add lands here */
-mirrorAdoptDraft(); /* v19: a pending mirror draft becomes the composer draft */
 renderComposer();
 pwRestoreSession(); /* v30: revive this tab's saved session, if it is still fresh */
 modRefresh().catch(() => {}); /* v38: the admin list + hidden posts, from boot */
@@ -10704,6 +11146,7 @@ if (typeof module !== 'undefined' && module.exports) {
     mediaFor, mediaForget, mediaFailAt, MEDIA_FAIL_TTL_MS,
     buildAdminMessage, adminOpErrorKey, modHashFromMediaUrl, modItemVisible, modFilterItems,
     modHiddenMediaModel, modHiddenEntryOp,
+    buildMediaMessage, MEDIA_EMPTY_SHA256,
     modSanctionOf, modNameSanctioned, modSetSanctions, modSanctionedIds, modSanctionById, mediaUploadError,
     bmList, bmHas, bmToggle, BOOKMARKS_KEY_PREFIX,
     O_TOKEN, BURN_ADDRESS,
@@ -10731,8 +11174,12 @@ if (typeof module !== 'undefined' && module.exports) {
     scanMarkedBurns, superlikeCount, superlikeCountCached, superRecawCached,
     hasSuperRecaw, mbCursor, pendingSrcBurnFor, recordSrcBurn, clearSrcBurn,
     ntClassify, mbEventsFor, mbEventRecord, MB_EVENTS_KEY,
-    MIRROR, MIRROR_TOKEN_KEY, MIRROR_DRAFT_KEY,
-    truncateToPostBytes, mirrorDraftSave, mirrorDraftLoad, mirrorDraftClear,
+    truncateToPostBytes,
+    CAW_MARKETPLACE, marketNameCompare, marketFilterSort,
+    decodeMarketListingOf, decodeMarketListings,
+    buildMarketListCalldata, buildMarketCancelCalldata,
+    buildMarketBuyCalldata, buildMarketBuyMaxCalldata,
+    buildMarketUpdatePriceCalldata, buildNftApproveCalldata,
     pendingAuthorPayFor, recordAuthorPay, clearAuthorPay, authorPayAmountFor,
     SEL, CAW_NAME, CAW_ACTIONS, MINTER, QCAW, CHAIN_ID_HEX, word,
   };

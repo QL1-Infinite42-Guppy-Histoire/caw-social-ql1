@@ -988,24 +988,27 @@ button.count-cell{font:inherit;text-align:left;cursor:pointer}
 .bm-note{padding:16px;color:var(--sub);font-size:14.5px}
 .bm-missing{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
 .bm-missing .bm-del{margin-left:auto}
-/* mirror inbox view (v19): the ETH web inbox's cards, in this
-   viewer's flat idiom — hairline-separated blocks, no new tokens */
-.mirror-card{padding:16px;border-bottom:1px solid var(--line)}
-.mirror-card h3{font-size:17px;font-weight:800;margin:0 0 8px}
-.mirror-card .small{line-height:1.55}
-.mirror-tokenrow{display:flex;gap:8px;align-items:center}
-.mirror-tokenrow input{flex:1 1 auto;margin:8px 0}
-.mirror-tokenrow button{flex:0 0 auto}
-.mirror-card textarea{width:100%;border:1px solid var(--line2);background:var(--input-bg);color:var(--ink);border-radius:10px;padding:10px 12px;font:inherit;font-size:15px;resize:vertical;margin:4px 0 8px}
-.mirror-card textarea:focus{outline:2px solid var(--accent);border-color:transparent}
-.mirror-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
-.mirror-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 4px}
-.mirror-head h3{font-size:16px;font-weight:800;margin:0}
-.mirror-item{padding:14px 16px 12px;border-bottom:1px solid var(--line)}
-.mirror-item.hl{background:var(--accent-soft)}
-.mi-text{font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.mi-meta{display:flex;gap:14px;align-items:center;margin-top:6px;font-size:13px;color:var(--sub)}
-.mi-actions{display:flex;gap:8px;margin-top:10px}
+/* CAWname market + name search */
+.market-head{padding:16px;border-bottom:1px solid var(--line)}
+.market-head p{line-height:1.55}
+.market-pending{border:1px solid var(--line2);border-radius:14px;padding:12px 14px;margin:12px 0;background:var(--surface2)}
+.market-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.market-controls input{grid-column:1/-1;width:100%;box-sizing:border-box}
+.market-controls select,.market-controls button{min-width:0;width:100%;box-sizing:border-box}
+.market-row{display:flex;gap:14px;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+.market-main{min-width:0;flex:1 1 auto}
+.market-name{font-size:17px;font-weight:800;overflow-wrap:anywhere}
+.market-side{flex:0 1 220px;text-align:right}
+.market-price{font-weight:800;overflow-wrap:anywhere;margin-bottom:8px}
+.market-action{display:flex;flex-direction:column;gap:8px}
+.market-action input{width:100%;box-sizing:border-box;text-align:right}
+.x-own-delete{color:var(--danger,#c0392b)}
+@media (max-width:560px){
+  .market-row{flex-direction:column}
+  .market-side{text-align:left;flex-basis:auto}
+  .market-action{flex-direction:row;flex-wrap:wrap}
+  .market-action input{flex:1 1 150px}
+}
 /* drawer follow line numbers */
 .drawer-follow b{color:var(--ink)}
 /* stats body rows reuse .stats-row (defined with the rail card) */

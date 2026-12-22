@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CawName マーケットプレイス デプロイ / Deploy</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif;
+    margin: 0 auto; max-width: 640px; padding: 20px 16px 48px;
+    line-height: 1.65;
+  }
+  h1 { font-size: 1.35rem; line-height: 1.4; }
+  h2 { font-size: 1.05rem; margin-top: 1.6em; }
+  .en { opacity: .72; font-size: .92em; }
+  .card {
+    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    border-radius: 14px; padding: 14px 16px; margin: 14px 0;
+  }
+  .warn { border-color: #d97706; }
+  code, input[readonly] { font-family: ui-monospace, monospace; font-size: .86em; word-break: break-all; }
+  button {
+    font: inherit; font-weight: 700; border: 0; border-radius: 999px;
+    padding: 12px 22px; cursor: pointer; background: #2563eb; color: #fff;
+  }
+  button:disabled { opacity: .45; cursor: default; }
+  button.sub { background: transparent; color: inherit; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); padding: 6px 14px; font-weight: 600; }
+  input[readonly] {
+    width: 100%; box-sizing: border-box; padding: 10px; border-radius: 10px;
+    border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+    background: transparent; color: inherit; margin: 6px 0;
+  }
+  #status { white-space: pre-wrap; }
+  ul { padding-left: 1.3em; }
+  li { margin: .35em 0; }
+</style>
+</head>
+<body>
+<h1>CawName マーケットプレイスをデプロイする<br><span class="en">Deploy the CawName Marketplace</span></h1>
+
+<div class="card warn">
+  <strong>まだ公開（ライブ）ではありません。</strong>
+  このページでコントラクトをデプロイしても、それだけではマーケットは始まりません。
+  アプリ側にデプロイ済みアドレスを設定して初めて使えるようになります。
+  デプロイは取り消せず、ガス代（QOM）がかかります。
+  <div class="en">Not live yet: deploying here does not by itself open the
+  marketplace. It becomes usable only once the app is configured with the
+  deployed address. Deployment is irreversible and costs gas (QOM).</div>
+</div>
+
+<h2>仕様 / What it is</h2>
+<ul>
+  <li>手数料ゼロ（feeBps = 0）。売れた金額は全額、売り手に qCAW で支払われます。
+    <span class="en">Zero fee: the full price is paid to the seller in qCAW.</span></li>
+  <li>名前（NFT）は出品中も売り手のウォレットにあります。預かり型ではありません。
+    <span class="en">Non-custodial: the name stays in the seller's wallet while listed.</span></li>
+  <li>管理者・アップグレード・停止機能はありません。コンストラクタ引数もありません。
+    <span class="en">No owner, admin, pause, or upgrade path; no constructor arguments.</span></li>
+  <li>対象は QL1（chainId 766）の CawName と qCAW に固定されています。
+    <div>CawName: <code>0x864f08Af11F6DC2c0De42562e4664d4f033D393f</code></div>
+    <div>qCAW: <code>0xd2140E16aDf37194036865E90BbCA1139b739d0D</code></div></li>
+</ul>
+
+<div class="card warn">
+  <strong>名前に入れた qCAW の注意。</strong>
+  名前（NFT）に預けた qCAW はウォレットではなく名前に付いているため、
+  名前が売れると預けた qCAW も一緒に買い手へ移ります。
+  含めたくない場合は、出品前に引き出してください。
+  <div class="en">Deposited qCAW warning: qCAW deposited into a name belongs
+  to the name, not the wallet, so it moves to the buyer together with the
+  NFT. Withdraw it before listing if you do not intend to include it.</div>
+</div>
+
+<h2>デプロイ / Deploy</h2>
+<p>外部ウォレット（MetaMask など）で QL1 に接続し、署名は1回だけです。
+バイトコードはこのページと同じ場所の <code>bytecode.json</code> から読み込みます。
+<span class="en">Connect an external wallet on QL1; exactly one signature.
+Bytecode is loaded from the sibling <code>bytecode.json</code>.</span></p>
+
+<div class="card">
+  <div id="bytecodeInfo">バイトコード読み込み中… / Loading bytecode…</div>
+  <p><button id="deployBtn" disabled>ウォレット接続してデプロイ / Connect &amp; deploy</button></p>
+  <div id="status" role="status"></div>
+  <div id="result" hidden>
+    <label>デプロイされたコントラクトアドレス / Deployed contract address
+      <input id="contractAddress" readonly>
+    </label>
+    <button class="sub" id="copyBtn" type="button">アドレスをコピー / Copy address</button>
+    <p class="en">このアドレスをアプリ側に設定するまで、マーケットは公開されません。
+    / The marketplace is not live until this address is configured in the app.</p>
+  </div>
+</div>
+
+<script>
+'use strict';
+const QL1 = {
+  chainIdHex: '0x2fe', // 766
+  chainName: 'QL1',
+  nativeCurrency: { name: 'QOM', symbol: 'QOM', decimals: 18 },
+  rpcUrls: ['https://evm-rpc-ql1.mschihuahua.org'],
+  blockExplorerUrls: ['https://scan.qom.network'],
+};
+const EXPECTED = {
+  cawName: '0x864f08Af11F6DC2c0De42562e4664d4f033D393f',
+  qCaw: '0xd2140E16aDf37194036865E90BbCA1139b739d0D',
+  chainId: 766,
+};
+
+const statusEl = document.getElementById('status');
+const infoEl = document.getElementById('bytecodeInfo');
+const deployBtn = document.getElementById('deployBtn');
+let artifact = null;
+
+function setStatus(text) { statusEl.textContent = text; }
+
+async function loadBytecode() {
+  const res = await fetch('./bytecode.json', { cache: 'no-cache' });
+  if (!res.ok) throw new Error('bytecode.json を読み込めませんでした (' + res.status + ')');
+  const data = await res.json();
+  if (data.contractName !== 'CawNameMarketplace' ||
+      data.chainId !== EXPECTED.chainId ||
+      data.cawName !== EXPECTED.cawName ||
+      data.qCaw !== EXPECTED.qCaw ||
+      data.feeBps !== 0 ||
+      typeof data.bytecode !== 'string' ||
+      !/^0x[0-9a-fA-F]+$/.test(data.bytecode)) {
+    throw new Error('bytecode.json の内容が想定と違います。デプロイを中止しました。');
+  }
+  artifact = data;
+  const bytes = (data.bytecode.length - 2) / 2;
+  infoEl.textContent =
+    'CawNameMarketplace / ' + data.compiler + ' / evmVersion ' + data.evmVersion +
+    ' / 作成バイトコード ' + bytes + ' bytes / 手数料 0';
+  deployBtn.disabled = false;
+}
+
+async function ensureQl1(ethereum) {
+  const current = await ethereum.request({ method: 'eth_chainId' });
+  if (current === QL1.chainIdHex) return;
+  try {
+    await ethereum.request({
+      method: 'wallet_switchEthereumChain',
+      params: [{ chainId: QL1.chainIdHex }],
+    });
+  } catch (err) {
+    if (err && err.code === 4902) {
+      await ethereum.request({
+        method: 'wallet_addEthereumChain',
+        params: [QL1],
+      });
+    } else {
+      throw err;
+    }
+  }
+  const after = await ethereum.request({ method: 'eth_chainId' });
+  if (after !== QL1.chainIdHex) {
+    throw new Error('QL1（chainId 766）に切り替わっていません。');
+  }
+}
+
+async function waitReceipt(ethereum, txHash) {
+  for (let i = 0; i < 120; i++) {
+    const receipt = await ethereum.request({
+      method: 'eth_getTransactionReceipt',
+      params: [txHash],
+    });
+    if (receipt) return receipt;
+    await new Promise((r) => setTimeout(r, 2500));
+  }
+  throw new Error('トランザクションの確認がタイムアウトしました。エクスプローラーで確認してください: ' + txHash);
+}
+
+async function deploy() {
+  const ethereum = window.ethereum;
+  if (!ethereum) {
+    setStatus('外部ウォレットが見つかりません。MetaMask などのウォレット内ブラウザ、または拡張機能のあるブラウザで開いてください。');
+    return;
+  }
+  deployBtn.disabled = true;
+  try {
+    setStatus('ウォレット接続中…');
+    const accounts = await ethereum.request({ method: 'eth_requestAccounts' });
+    if (!accounts || !accounts[0]) throw new Error('アカウントが選択されていません。');
+    await ensureQl1(ethereum);
+
+    setStatus('ガス見積もり中…（署名ではありません）');
+    let gas;
+    try {
+      gas = await ethereum.request({
+        method: 'eth_estimateGas',
+        params: [{ from: accounts[0], data: artifact.bytecode, value: '0x0' }],
+      });
+    } catch (e) {
+      gas = undefined; // wallet will estimate at signing time
+    }
+
+    setStatus('ウォレットで署名してください（1回だけ）。');
+    const tx = { from: accounts[0], data: artifact.bytecode, value: '0x0' };
+    if (gas) tx.gas = gas;
+    const txHash = await ethereum.request({
+      method: 'eth_sendTransaction',
+      params: [tx],
+    });
+    setStatus('送信しました。確認待ち…\ntx: ' + txHash);
+    const receipt = await waitReceipt(ethereum, txHash);
+    if (receipt.status !== '0x1' || !receipt.contractAddress) {
+      throw new Error('デプロイが失敗しました。tx: ' + txHash);
+    }
+    document.getElementById('contractAddress').value = receipt.contractAddress;
+    document.getElementById('result').hidden = false;
+    setStatus('デプロイ完了。\ntx: ' + txHash +
+      '\nエクスプローラー: https://scan.qom.network/tx/' + txHash +
+      '\n※アプリにアドレスを設定するまで公開されません。');
+  } catch (err) {
+    const msg = err && err.code === 4001
+      ? 'ウォレットでキャンセルされました。'
+      : 'エラー: ' + ((err && err.message) || String(err));
+    setStatus(msg);
+  } finally {
+    deployBtn.disabled = false;
+  }
+}
+
+deployBtn.addEventListener('click', deploy);
+document.getElementById('copyBtn').addEventListener('click', async () => {
+  const input = document.getElementById('contractAddress');
+  try {
+    await navigator.clipboard.writeText(input.value);
+    setStatus('アドレスをコピーしました: ' + input.value);
+  } catch (e) {
+    input.select();
+    document.execCommand('copy');
+  }
+});
+
+loadBytecode().catch((err) => {
+  infoEl.textContent = 'エラー: ' + err.message;
+});
+</script>
+</body>
+</html>

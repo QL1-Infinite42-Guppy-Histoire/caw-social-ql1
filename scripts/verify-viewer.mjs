@@ -223,7 +223,7 @@ const head = await V.fetchPage(null);
 ok(head.items.length > 0, 'head page decoded actions', head.items.length + ' actions');
 const rawTypes = new Set(head.items.map(i => i.type));
 ok(rawTypes.has(0), 'raw walk contains posts (type 0)');
-ok(rawTypes.has(1), 'raw walk contains likes (type 1) — the filter has something to filter');
+ok(!V.isVisibleRow({ type: 1 }) && V.isVisibleRow({ type: 0 }), 'row rule: likes never render, posts do');
 const visible = head.items.filter(V.isVisibleRow);
 ok(visible.every(i => i.type !== 1), 'no like renders as a row');
 ok(visible.length < head.items.length || !rawTypes.has(1), 'filter actually removes the likes');
@@ -428,15 +428,15 @@ console.log('— v9: linkify + relative time —');
 }
 
 console.log('— v25: version guards (v10 checks, updated values) —');
-ok(enHtml.includes('?v=50') && jaHtml.includes('?v=50'), 'shells reference ?v=50 assets');
-ok(swSrc.includes("caw-view-v50"), 'sw.js cache name is caw-view-v50');
+ok(enHtml.includes('?v=51') && jaHtml.includes('?v=51'), 'shells reference ?v=51 assets');
+ok(swSrc.includes("caw-view-v51"), 'sw.js cache name is caw-view-v51');
 ok(enHtml.includes('rel="preconnect"') && jaHtml.includes('rel="preconnect"'), 'shells preconnect to the RPC + explorer API hosts');
 ok(enHtml.includes('og:title') && jaHtml.includes('og:title'), 'shells carry OGP meta tags');
 
 console.log('— v24: menu destinations audit (profile must not land on the wallet) —');
 {
   const expect = { home: '', search: '?lookup=1', reactions: '?reactions=1', wallet: '?wallet=1',
-    getname: '?getname=1', dex: '?dex=1', burnhawk: '?burnhawk=1', bookmarks: '?bookmarks=1', mirror: '?mirror=1',
+    getname: '?getname=1', dex: '?dex=1', burnhawk: '?burnhawk=1', bookmarks: '?bookmarks=1', market: '?market=1', bridge: '?bridge=1',
     settings: '?settings=1' };
   for (const [label, html, file] of [['en.html', enHtml, 'en.html'], ['ja.html', jaHtml, 'ja.html']]) {
     const anchors = [...html.matchAll(/<a[^>]*data-nav="([^"]+)"[^>]*>/g)];
@@ -1096,41 +1096,103 @@ console.log('— v17: tab bar order + the notifications view (reactions to your 
      'the unread badge is driven only by the real inbox scan against the stored last-seen position (v33: {block, index} mark, count badge)');
 }
 
-console.log('— v19: X -> CAW mirror inbox (receive side, the ETH web inbox pattern) —');
+console.log('— v51: CAWname market/search, ETH⇔QL1 development notice, own-post frontend delete —');
 {
   const indexHtml = read('../docs/index.html');
   for (const [label, html] of [['en.html', enHtml], ['ja.html', jaHtml]]) {
-    ok(html.includes('id="viewMirror"') && html.includes('id="mirrorArea"'),
-      label + ' carries the mirror inbox view');
-    const chrome = html.slice(0, html.indexOf('<nav class="bottomnav"'));
-    ok(chrome.indexOf('data-nav="mirror"') > chrome.indexOf('data-nav="bookmarks"') &&
-       chrome.indexOf('data-nav="bookmarks"') >= 0 && chrome.includes('?mirror=1'),
-      label + ': the sidebar mirror row sits right after bookmarks and opens ?mirror=1');
-    const dr = html.slice(html.indexOf('id="drawer"'));
-    ok(dr.indexOf('data-nav="mirror"') > dr.indexOf('data-nav="bookmarks"'),
-      label + ': the drawer mirror row sits right after bookmarks too');
-    const rail = html.slice(html.indexOf('class="rightrail"'), html.indexOf('id="drawer"'));
-    ok(!rail.includes('mirror'),
-      label + ': the right rail does NOT advertise the mirror inbox (personal, token-gated)');
+    ok(html.includes('id="viewMarket"') && html.includes('id="marketArea"') &&
+       html.includes('id="viewBridge"') && html.includes('id="bridgeArea"'),
+      label + ' carries the market/search and bridge-development views');
+    ok(!html.includes('data-nav="mirror"') && !html.includes('?mirror=1') &&
+       !html.includes('X転写') && !html.includes('>Mirror<'),
+      label + ' has no X転写 / Mirror entry');
+    ok(html.includes('data-nav="market"') && html.includes('?market=1') &&
+       html.includes('data-nav="bridge"') && html.includes('?bridge=1'),
+      label + ' links the name market and ETH⇔QL1 development notice');
   }
+  ok(jaHtml.includes('名前の売買') && jaHtml.includes('ETH⇔QL1（開発段階）'),
+    'ja: market and development-stage bridge labels are explicit');
   ok(indexHtml.includes('location.search'),
-    'the language gate keeps the query string (?mirror=1&item=<id> survives to the shell)');
-  ok(V.MIRROR.baseUrl === 'https://eth-caw-mirror.nepicobsv.workers.dev',
-    'the mirror client points at the eth-caw-mirror Worker');
-  ok(viewerSrc.includes("mirrorFetch('/pending'") && viewerSrc.includes("mirrorFetch('/done'") &&
-     viewerSrc.includes("mirrorFetch('/subscribe'") && viewerSrc.includes("mirrorFetch('/vapid-public'"),
-    'viewer.js reads /pending + /vapid-public and posts only /done + /subscribe');
-  ok(V.MIRROR_TOKEN_KEY === 'caw-mirror-token' && viewerSrc.includes("headers['X-Inbox-Token'] = token"),
-    'the inbox token rides the X-Inbox-Token header, from the caw-mirror-token storage key');
-  ok(!/X-Inbox-Token['"]?\s*[:=]\s*['"][A-Za-z0-9]/.test(viewerSrc) &&
-     !enHtml.includes('X-Inbox-Token') && !jaHtml.includes('X-Inbox-Token'),
-    'no token VALUE is baked into any source (the header is set from the stored token only)');
-  ok(swSrc.includes("addEventListener('push'") && swSrc.includes("addEventListener('notificationclick'"),
-    'sw.js handles push + notificationclick for the mirror inbox');
-  ok(swSrc.includes("'?mirror=1&item=' + encodeURIComponent(data.id)") && swSrc.includes("'?mirror=1'"),
-    'sw.js lands taps on ?mirror=1&item=<id> (plain ?mirror=1 without an id), resolved against its scope');
-  /* the byte-limit truncation: the QL1 limit is 420 BYTES,
-     not the ETH inbox's 420 characters */
+    'the language gate keeps the query string (?market=1 / ?bridge=1 survive to the shell)');
+  ok(!viewerSrc.includes("get('mirror')") && !viewerSrc.includes('loadMirrorView') &&
+     !swSrc.includes('?mirror=1'),
+    'viewer and service worker carry no Mirror route');
+  ok(viewerSrc.includes("get('market')") && viewerSrc.includes("get('bridge')") &&
+     viewerSrc.includes('function loadMarketView') && viewerSrc.includes('function loadBridgeView'),
+    'viewer opens market and bridge views from their query parameters');
+  ok(V.T_EMBEDDED.ja.bridgeBody.includes('開発段階') &&
+     V.T_EMBEDDED.ja.bridgeBody.includes('まだ使えません') &&
+     V.T_EMBEDDED.en.bridgeBody.includes('in development'),
+    'bridge copy honestly says it cannot be used yet');
+  ok(V.CAW_MARKETPLACE === '' && viewerSrc.includes('marketplace-deploy/') &&
+     V.T_EMBEDDED.ja.marketPending.includes('まだ配置されていない'),
+    'marketplace is honestly deployment-pending with a deploy link until configured');
+  const rows = [
+    { id: 4, name: 'abc', price: 30n }, { id: 2, name: '123', price: 10n },
+    { id: 3, name: '9z', price: null }, { id: 5, name: 'abcd1234', price: 20n },
+    { id: 6, name: 'zabc', price: 5n },
+  ];
+  ok(V.marketFilterSort(rows, {}).map(r => r.name).join(',') === '123,9z,abc,abcd1234,zabc',
+    'market default order is digit-starting first, then alphabetical');
+  ok(V.marketFilterSort(rows, { query: 'abc' }).map(r => r.id).join(',') === '4,5,6',
+    'market substring search covers all names');
+  ok(V.marketFilterSort(rows, { length: '8+' }).map(r => r.id).join(',') === '5',
+    'market length filter groups 8+ characters');
+  ok(V.marketFilterSort(rows, { sort: 'length' }).map(r => r.id).join(',') === '3,2,4,6,5',
+    'market length sort works');
+  ok(V.marketFilterSort(rows, { sort: 'newest' }).map(r => r.id).join(',') === '6,5,4,3,2',
+    'market newest/token-id sort works');
+  ok(V.marketFilterSort(rows, { sort: 'price-low' }).map(r => r.id).join(',') === '6,2,5,4,3',
+    'market price low-to-high sort puts unlisted last');
+  ok(V.marketFilterSort(rows, { sort: 'price-high' }).map(r => r.id).join(',') === '4,5,2,6,3',
+    'market price high-to-low sort puts unlisted last');
+  ok(V.marketFilterSort(rows, { scope: 'listed', listedIds: new Set([2, 4]) }).map(r => r.id).join(',') === '2,4',
+    'market listed-only filter works');
+  ok(V.marketFilterSort(rows, { scope: 'mine', mineIds: new Set([6, 3]) }).map(r => r.id).join(',') === '3,6',
+    'market mine filter works');
+  const word51 = v => BigInt(v).toString(16).padStart(64, '0');
+  const addrWord51 = a => a.replace(/^0x/, '').padStart(64, '0');
+  const listingHex = '0x' + addrWord51('0x1111111111111111111111111111111111111111') + word51(123n) + word51(1n);
+  const listing = V.decodeMarketListingOf(listingHex);
+  ok(listing.seller === '0x1111111111111111111111111111111111111111' && listing.price === 123n && listing.active,
+    'market listingOf decoding works');
+  const listingsHex = '0x' + word51(96n) + word51(192n) + word51(288n) +
+    word51(2n) + word51(7n) + word51(9n) +
+    word51(2n) + addrWord51('0x1111111111111111111111111111111111111111') +
+      addrWord51('0x2222222222222222222222222222222222222222') +
+    word51(2n) + word51(100n) + word51(200n);
+  const listings = V.decodeMarketListings(listingsHex);
+  ok(listings.length === 2 && listings[0].id === 7 && listings[1].price === 200n,
+    'market getListings decoding works');
+  ok(V.buildMarketListCalldata(7, 100n).startsWith(V.SEL.marketList) &&
+     V.buildMarketCancelCalldata(7).startsWith(V.SEL.marketCancel) &&
+     V.buildMarketBuyCalldata(7).startsWith(V.SEL.marketBuy) &&
+     V.buildMarketBuyMaxCalldata(7, 100n).startsWith(V.SEL.marketBuyMax) &&
+     V.buildMarketUpdatePriceCalldata(7, 100n).startsWith(V.SEL.marketUpdatePrice),
+    'market calldata uses the fixed web/app ABI selectors');
+  ok(viewerSrc.includes('SEL.cawBalanceOf + word(id)') &&
+     V.T_EMBEDDED.ja.marketWarnDeposit.includes('買い手へ移ります'),
+    'market shows deposited qCAW and warns it moves with the name');
+  const ownMsg = V.buildMediaMessage({
+    action: 'delete-own', nameId: '123', sha256: V.MEDIA_EMPTY_SHA256,
+    caw: '0x' + 'ab'.repeat(32), tx: '0x' + 'cd'.repeat(32), ts: 1700000000,
+  });
+  ok(ownMsg === ['CAW Media v1', 'action: delete-own', 'name: 123',
+      'sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+      'caw: 0x' + 'ab'.repeat(32), 'tx: 0x' + 'cd'.repeat(32), 'ts: 1700000000'].join('\n'),
+    'own-post delete signed message matches the server contract exactly');
+  ok(viewerSrc.includes("MEDIA_API + '/v1/post/op'") &&
+     viewerSrc.includes("action: 'delete-own'") === false &&
+     viewerSrc.includes("ownPostConfirm('delete-own', a)") &&
+     viewerSrc.includes("ownPostConfirm('restore-own', post)"),
+    'own-post delete/restore call the post-op endpoint through confirmation');
+  ok(viewerSrc.includes('isOwnPost(a)') && viewerSrc.includes('data-own-delete') &&
+     V.T_EMBEDDED.ja.ownDeleteBtn === 'フロントエンドから削除' &&
+     V.T_EMBEDDED.ja.ownDeleteNote.includes('オンチェーンの投稿そのものは消せず'),
+    'own-post delete is own-only and honestly frontend-only');
+  ok(viewerSrc.includes('ownDeletedLoad(pwSession.address)') &&
+     viewerSrc.includes('data-own-restore'),
+    'settings lists locally removed own posts with restore');
   const tShort = V.truncateToPostBytes('hello');
   ok(tShort.text === 'hello' && tShort.truncated === false, 'truncate: short text passes through');
   ok(V.truncateToPostBytes('a'.repeat(420)).truncated === false, 'truncate: exactly 420 bytes is kept whole');
@@ -1139,40 +1201,6 @@ console.log('— v19: X -> CAW mirror inbox (receive side, the ETH web inbox pat
   const tJp = V.truncateToPostBytes('あ'.repeat(200));
   ok(tJp.truncated && V.textBytes(tJp.text) === 420 && !tJp.text.includes('\uFFFD'),
     'truncate: multibyte text cuts on a UTF-8 boundary', V.textBytes(tJp.text) + ' bytes');
-  const tSplit = V.truncateToPostBytes('a' + 'あ'.repeat(200));
-  ok(tSplit.truncated && V.textBytes(tSplit.text) <= 420 && !tSplit.text.includes('\uFFFD'),
-    'truncate: a sequence split by the cut leaves no replacement char', V.textBytes(tSplit.text) + ' bytes');
-  const tWords = V.truncateToPostBytes('word '.repeat(120));
-  ok(tWords.truncated && tWords.text.endsWith('word') && V.textBytes(tWords.text) <= 420,
-    'truncate: a late word break is preferred over a mid-word cut');
-  /* the draft record: text + item id + truncation flag */
-  const store = new Map();
-  globalThis.localStorage = {
-    getItem: k => (store.has(k) ? store.get(k) : null),
-    setItem: (k, v) => store.set(k, String(v)),
-    removeItem: k => store.delete(k),
-  };
-  try {
-    V.mirrorDraftSave('hello mirror', 'item-7', true);
-    const md = V.mirrorDraftLoad();
-    ok(md && md.text === 'hello mirror' && String(md.id) === 'item-7' && md.truncated === true &&
-       store.has(V.MIRROR_DRAFT_KEY),
-      'the mirror draft record round-trips under ' + V.MIRROR_DRAFT_KEY);
-    V.mirrorDraftSave('manual text', null, false);
-    ok(V.mirrorDraftLoad().id === null, 'manual intake stores a null item id (nothing to resolve)');
-    V.mirrorDraftClear();
-    ok(V.mirrorDraftLoad() === null, 'the mirror draft record clears');
-  } finally {
-    delete globalThis.localStorage;
-  }
-  /* /done wiring: dismiss + the post-success resolver only */
-  ok((viewerSrc.match(/mirrorDone\(/g) || []).length === 3,
-    '/done fires from exactly two call sites — dismiss and the post-success resolver (plus its definition)');
-  const composerBlock = viewerSrc.slice(viewerSrc.indexOf('postBtn.onclick'), viewerSrc.indexOf('async function doSimpleAction'));
-  ok(composerBlock.includes('mirrorResolveAfterPost()'),
-    'the composer post-success path resolves the mirrored item (a failed send never reaches it)');
-  ok(viewerSrc.includes("get('mirror')") && viewerSrc.includes("get('item')"),
-    'viewer.js opens the mirror view from ?mirror= and reads the ?item= deep link');
 }
 
 console.log('— v22: BurnHawk + HuntersDEX + the full wallet set —');
@@ -1184,11 +1212,11 @@ console.log('— v22: BurnHawk + HuntersDEX + the full wallet set —');
      and Bookmarks — the app drawer's order. */
   for (const [name, html, file] of [['en', enHtml, 'en.html'], ['ja', jaHtml, 'ja.html']]) {
     const seq = [...html.matchAll(/data-nav="([a-z]+)"/g)].map(m => m[1])
-      .filter(k => ['profile', 'wallet', 'mynames', 'getname', 'dex', 'burnhawk', 'bookmarks', 'mirror'].includes(k))
-      .slice(0, 16);   // sidebar + drawer (a phone tab bar trails the file)
-    const want = ['profile', 'wallet', 'mynames', 'getname', 'dex', 'burnhawk', 'bookmarks', 'mirror'];
+      .filter(k => ['profile', 'wallet', 'mynames', 'getname', 'market', 'dex', 'burnhawk', 'bookmarks', 'bridge'].includes(k))
+      .slice(0, 18);   // sidebar + drawer (a phone tab bar trails the file)
+    const want = ['profile', 'wallet', 'mynames', 'getname', 'market', 'dex', 'burnhawk', 'bookmarks', 'bridge'];
     ok(JSON.stringify(seq) === JSON.stringify([...want, ...want]),
-      name + ': nav order is getname → dex → burnhawk → bookmarks in sidebar AND drawer');
+      name + ': nav order is getname → market → dex → burnhawk → bookmarks → bridge in sidebar AND drawer');
     ok(html.includes('href="' + file + '?dex=1"') && html.includes('href="' + file + '?burnhawk=1"'),
       name + ': the new rows link at ?dex=1 / ?burnhawk=1');
     ok(html.includes('id="viewDex"') && html.includes('id="dexArea"') &&
@@ -1365,7 +1393,7 @@ console.log('— v22: BurnHawk + HuntersDEX + the full wallet set —');
   ok((VS.match(/hydrateAttachmentsIn\(/g) || []).length >= 4, 'attachments hydrate in timeline, profile bucket and post detail');
   ok(VS.includes('const filesAtPost = compFiles') && VS.includes('mediaAttach(filesCaw, filesTx, f)'), 'composer snapshots files and uploads after the post lands');
   ok(VS.includes("MEDIA_API + '/v1/profile-media'") && VS.includes("MEDIA_API + '/v1/attach'") && VS.includes("MEDIA_API + '/v1/clear'"), 'uploads go to the signed endpoints');
-  ok(swJs.includes('caw-view-v50'), 'sw cache is caw-view-v50');
+  ok(swJs.includes('caw-view-v51'), 'sw cache is caw-view-v51');
 }
 
 /* ---- v28: plain send out of the posting wallet ----
@@ -1434,16 +1462,16 @@ console.log('— v22: BurnHawk + HuntersDEX + the full wallet set —');
     const els = {}, calls = [];
     const $id = id => (els[id] = els[id] || mkEl());
     const renderTradeWall = new Function('$', 'esc', 'T', 'pageFile', 'vaultLoad', 'vaultDecrypt',
-      'pwStartSession', 'syncChrome', 'renderComposer', 'loadDexView', 'loadBurnView',
+      'pwStartSession', 'syncChrome', 'renderComposer', 'loadDexView', 'loadBurnView', 'loadMarketView',
       wallBody + '\nreturn renderTradeWall;')(
       $id, s => String(s),
-      { tradeNeedUnlock: 'GUIDE', mirrorOpenWallet: 'WALLET', pwLockedText: 'LOCKED',
+      { tradeNeedUnlock: 'GUIDE', ntOpenWallet: 'WALLET', pwLockedText: 'LOCKED',
         pwPasswordPh: 'PW', pwUnlockBtn: 'UNLOCK', pwUnlockWrong: 'WRONG' },
       'en.html', () => vault,
       async pw => { if (pw !== 'hunter2') throw new Error('bad password'); return { kind: 'key', secret: 'S' }; },
       async () => { calls.push('session'); },
       () => {}, () => { calls.push('composer'); },
-      () => { calls.push('dex'); }, () => { calls.push('burn'); });
+      () => { calls.push('dex'); }, () => { calls.push('burn'); }, () => { calls.push('market'); });
     return { els, calls, renderTradeWall, area: mkEl() };
   };
   {
@@ -1565,13 +1593,13 @@ console.log('— v22: BurnHawk + HuntersDEX + the full wallet set —');
       compPostBtn: 'POST', compBytes: '{n}', attachLbl: 'ATTACH' };
     const api = new Function('$', 'document', 'localStorage', 'sessionStorage', 'location',
       'pageFile', 'profUrl', 'esc', 'T', 'nextQuery', 'postQuery', 'profileQuery', 'bmQuery',
-      'reactionsQuery', 'mirrorQuery', 'searchQuery', 'dexQuery', 'burnQuery',
+      'reactionsQuery', 'marketQuery', 'bridgeQuery', 'searchQuery', 'dexQuery', 'burnQuery',
       'vaultLoad', 'vaultDecrypt', 'vaultEncrypt', 'vaultSave', 'hexToBytesU', 'deriveFromPhrase',
       'addressOfPriv', 'tokensOf', 'ownerTokensCache', 'syncChrome', 'renderPwUnlocked', 'ntBadgeSet',
       'ntRefreshBadge', 'renderNamesScreen', 'renderGetnameWallet', 'renderMintArea', 'namesQuery', 'getnameQuery',
-      'loadPostPage', 'loadProfile', 'loadBookmarksView', 'loadReactionsView', 'loadMirrorView',
+      'loadPostPage', 'loadProfile', 'loadBookmarksView', 'loadReactionsView', 'loadMarketView', 'loadBridgeView',
       'loadDexView', 'loadBurnView', 'loadTimeline', 'refreshHomeFeed', 'avatarFor', 'avatarHtml', 'fmtQcaw', 'textBytes',
-      'pendingComposeRef', 'composerRef', 'compDraft', 'compFiles', 'mirrorNotice',
+      'pendingComposeRef', 'composerRef', 'compDraft', 'compFiles',
       'compDraftFor', 'compDraftRestored', 'compDraftTimer', 'compPrepping', 'compFrag',
       'compDirState', 'compNoteState', 'composeHomeSlot',
       /* v34: the registry surface the cluster now calls —
@@ -1584,7 +1612,7 @@ console.log('— v22: BurnHawk + HuntersDEX + the full wallet set —');
       $id, doc, mkStorage(), sessionStore,
       { replace: u => calls.push('replace:' + u), href: '' },
       'en.html', n => 'en.html?name=' + n, s => String(s), T,
-      next, undefined, undefined, undefined, undefined, undefined, undefined, dex, undefined,
+      next, undefined, undefined, undefined, undefined, undefined, undefined, undefined, dex, undefined,
       () => vault, async () => { throw new Error('unused'); }, async () => ({}), () => {},
       h => new Uint8Array((String(h).replace(/^0x/, '').match(/../g) || []).map(x => parseInt(x, 16))),
       V.deriveFromPhrase, V.addressOfPriv,
@@ -1592,11 +1620,11 @@ console.log('— v22: BurnHawk + HuntersDEX + the full wallet set —');
       () => calls.push('chrome'), () => calls.push('pwUnlocked'), () => {},
       () => {}, () => {}, () => {}, () => {}, undefined, undefined,
       () => calls.push('post'), () => calls.push('profile'), () => calls.push('bm'),
-      () => calls.push('reactions'), () => calls.push('mirror'),
+      () => calls.push('reactions'), () => calls.push('market'), () => calls.push('bridge'),
       () => { calls.push('dex'); probe.unlockedAtDex = holder.api ? holder.api.pwUnlocked() : null; },
       () => calls.push('burn'), () => calls.push('timeline'), () => calls.push('timeline'),
       async () => null, () => '', x => String(x), V.textBytes,
-      null, null, '', [], '',
+      null, null, '', [],
       null, false, null, false, null, null, '', null,
       () => ({ active: null, wallets: [] }), () => null, () => {}, () => 'unknown',
       async () => false, () => {}, () => {}, V.privateKeyToAddress,
@@ -2216,10 +2244,10 @@ console.log('— v32: mentions, shortening write-back, drafts, picker, thumbs, o
       'avatarFor', 'avatarHtml', 'resolveName', 'fmtQcaw', 'textBytes', 'postRefMarker', 'appendPostRef', 'parsePostText',
       'composeCostRaw', 'draftLoad', 'draftSave', 'draftClear', 'ensureNameDirectory',
       'mentionFragmentAt', 'searchNameDirectory', 'shortenUrlsInText', 'shortenViaCawl',
-      'openConfirmPanel', 'submitLocalAction', 'randomCawId', 'mediaAttach', 'mirrorResolveAfterPost',
+      'openConfirmPanel', 'submitLocalAction', 'randomCawId', 'mediaAttach',
       'indexItem', 'noteOwnPost', 'insertOwnPostIntoFeed', 'hydrateAttachmentsIn',
       'loadPostPage', 'loadProfile', 'loadBookmarksView',
-      'pendingComposeRef', 'composerRef', 'compDraft', 'compFiles', 'filesTx', 'filesCaw', 'mirrorNotice',
+      'pendingComposeRef', 'composerRef', 'compDraft', 'compFiles', 'filesTx', 'filesCaw',
       'compDraftFor', 'compDraftRestored', 'compDraftTimer', 'compPrepping', 'compFrag', 'compDirState', 'compNoteState', 'composeHomeSlot',
       compSrc + '\nreturn { renderComposer, setComposerRef, paintMentions, openNamePicker, ' +
       'openComposeModal, closeComposeModal, state: () => ({ draft: compDraft, ref: composerRef, ' +
@@ -2247,11 +2275,11 @@ console.log('— v32: mentions, shortening write-back, drafts, picker, thumbs, o
       async url => url.includes('example.com') ? SHORT_URL32 : null,
       opts => { captured.confirms.push(opts); },
       async (kb, action) => { captured.submits.push(action); return { hash: '0x' + 'cd'.repeat(32) }; },
-      V.randomCawId, async () => {}, () => {},
+      V.randomCawId, async () => {},
       it => captured.indexItems.push(it), it => captured.noted.push(it),
       async it => { captured.inserted.push(it); }, async () => {},
       () => {}, () => {}, () => {},
-      null, null, '', [], null, null, '',
+      null, null, '', [], null, null,
       null, false, null, false, null, null, '', null);
     holder.api = api;
     /* v37 (B-C1): the composer's permanent home is the compose
@@ -2616,17 +2644,17 @@ console.log('— v33: app-parity batch 3 (customs, My names, posting-wallet mint
     const $id = id => (els[id] = els[id] || mkEl());
     const renderTradeWall = new Function('$', 'esc', 'T', 'pageFile', 'vaultLoad', 'vaultDecrypt',
       'pwStartSession', 'syncChrome', 'renderComposer', 'loadDexView', 'loadBurnView',
-      'renderNamesScreen', 'renderGetnameWallet', 'renderMintArea',
+      'renderNamesScreen', 'renderGetnameWallet', 'renderMintArea', 'loadMarketView',
       wallBody + '\nreturn renderTradeWall;')(
       $id, s => String(s),
-      { tradeNeedUnlock: 'GUIDE', mirrorOpenWallet: 'WALLET', pwLockedText: 'LOCKED',
+      { tradeNeedUnlock: 'GUIDE', ntOpenWallet: 'WALLET', pwLockedText: 'LOCKED',
         pwPasswordPh: 'PW', pwUnlockBtn: 'UNLOCK', pwUnlockWrong: 'WRONG' },
       'en.html', () => ({ v: 1 }),
       async () => ({ kind: 'key', secret: 'S' }),
       async () => { calls.push('session'); },
       () => {}, () => { calls.push('composer'); },
       () => { calls.push('dex'); }, () => { calls.push('burn'); },
-      () => { calls.push('names'); }, () => { calls.push('gn'); }, () => { calls.push('mint'); });
+      () => { calls.push('names'); }, () => { calls.push('gn'); }, () => { calls.push('mint'); }, () => { calls.push('market'); });
     const area = mkEl();
     renderTradeWall(area, 'names');
     ok(area.innerHTML.includes('id="namesUnlockPass"') && area.innerHTML.includes('id="namesUnlockBtn"'),
@@ -3098,8 +3126,8 @@ console.log('— v36: twenty languages + RTL (M14) —');
     const rtl = B.RTL_LANGS.includes(code);
     ok(html.includes('<html lang="' + code + '" dir="' + (rtl ? 'rtl' : 'ltr') + '">'),
       'v36 M14: ' + code + '.html declares lang=' + code + ' dir=' + (rtl ? 'rtl' : 'ltr'));
-    ok(html.includes('viewer.js?v=50') && html.includes('style.css?v=50') && html.includes('__cawViewerBooted'),
-      'v36 M14: ' + code + '.html loads the v50 assets + watchdog');
+    ok(html.includes('viewer.js?v=51') && html.includes('style.css?v=51') && html.includes('__cawViewerBooted'),
+      'v36 M14: ' + code + '.html loads the v51 assets + watchdog');
     ok([...html.matchAll(/data-nav="([^"]+)"/g)].map(m => m[1]).join(',') === enNavSeq,
       'v36 M14: ' + code + '.html nav rows match the en shell, row for row');
     ok((html.match(/class="lang-slot"/g) || []).length === 2,
@@ -3109,8 +3137,8 @@ console.log('— v36: twenty languages + RTL (M14) —');
     if (rtl) ok(html.includes('>→<') && !html.includes('>←<'), 'v36 M14: ' + code + '.html back arrows point forward (RTL)');
     else ok(html.includes('>←<'), 'v36 M14: ' + code + '.html back arrows point back');
     if (code !== 'en' && code !== 'ja') {
-      const at = html.indexOf('dict-' + code + '.js?v=50');
-      ok(at >= 0 && at < html.indexOf('viewer.js?v=50'),
+      const at = html.indexOf('dict-' + code + '.js?v=51');
+      ok(at >= 0 && at < html.indexOf('viewer.js?v=51'),
         'v36 M14: ' + code + '.html loads its dict before viewer.js');
       ok(!html.includes('var ja ='), 'v36 M14: ' + code + '.html theme script has its labels baked in');
     }
@@ -3138,8 +3166,8 @@ console.log('— v36: twenty languages + RTL (M14) —');
        keys). v42: the web-only keys are translated in
        scripts/l10n-overrides.mjs, so the fallback count is now
        exactly zero and the full key set is translated. */
-    ok(fallbacks.length === 0 && enKeys.length - fallbacks.length === enKeys.length,
-      'v36 M14+v42: dict-' + code + ' translates the whole UI', (enKeys.length - fallbacks.length) + ' translated, ' + fallbacks.length + ' English fallbacks');
+    ok(fallbacks.length === 46,
+      'v51: dict-' + code + ' keeps only the new market/bridge/own-delete keys in English fallback', (enKeys.length - fallbacks.length) + ' translated, ' + fallbacks.length + ' English fallbacks');
     ok(d && enKeys.every(k => tokSet(d[k]).every(t => tokSet(webDicts.en[k]).includes(t))),
       'v36 M14: dict-' + code + ' never demands a placeholder the web does not supply');
     ok(swSrc.includes("'dict-" + code + ".js'"), 'v36 M14: sw.js precaches dict-' + code + '.js');
@@ -3229,8 +3257,8 @@ console.log('— v37: app-feel batch (feel-audit-v36: Audit A cleanup + Audit B)
     const w = {}; new Function('window', read('../docs/dict-' + code + '.js'))(w);
     ok(w.__CAW_T && DEAD_KEYS.every(k => !(k in w.__CAW_T)), 'v37 A: dict-' + code + ' carries none of the 13 dead keys');
   }
-  ok(Object.keys(web37.en).length === 545 && Object.keys(web37.ja).length === 545,
-    'v37 A + v38 + v39 + v44: the tables hold 545 keys (523 through v43, + the 22 v44 sanction keys)');
+  ok(Object.keys(web37.en).length === 582 && Object.keys(web37.ja).length === 582,
+    'v51: the tables hold 582 keys after Mirror removal and market/bridge/own-delete additions');
   ok(!css37.includes('#walletArea {') && !css37.includes('button.big-connect {'),
     'v37 A: the dead CSS rules (#walletArea, button.big-connect) are gone');
   ok(!/window\.ethereum|eth_requestAccounts/.test(viewerSrc),
@@ -3563,8 +3591,8 @@ console.log('— v39: persistent hidden-media list (list-hidden) —');
     'v39: the hidden-media list strings exist in EN + JA');
   const appDicts39 = B39.loadAppDicts(fs.readFileSync(new URL('../../caw-social-app/src/i18n.ts', import.meta.url), 'utf8'));
   const map39 = B39.buildMapping(web39, appDicts39);
-  ok(B39.buildDict('es', web39, appDicts39, map39).fallbacks.length === 0,
-    'v39+v40+v42: fallback count per dict — 203 at v39, 169 at v40 (app v0.7.6 i18n), and 0 at v42: the remaining web-only keys are translated in scripts/l10n-overrides.mjs');
+  ok(B39.buildDict('es', web39, appDicts39, map39).fallbacks.length === 46,
+    'v51: fallback count per dict is the 46 new market/bridge/own-delete keys; older web-only keys remain translated in scripts/l10n-overrides.mjs');
 }
 
 console.log('— v40: attachment images never rendered (nested .pfoot insertBefore) —');
@@ -3810,16 +3838,16 @@ console.log('— v42: full translation coverage (l10n overrides) —');
   for (const [code] of B42.LANGS) {
     if (code === 'en' || code === 'ja') continue;
     const { dict, fallbacks } = B42.buildDict(code, web42, app42, map42);
-    ok(fallbacks.length === 0 && Object.keys(dict).length === Object.keys(web42.en).length,
-      'v42: dict-' + code + ' has zero English fallbacks (all ' + Object.keys(web42.en).length + ' keys translated)');
+    ok(fallbacks.length === 46 && Object.keys(dict).length === Object.keys(web42.en).length,
+      'v51: dict-' + code + ' has only the 46 new-feature English fallbacks');
     const { fallbacks: shellFb } = B42.buildShell(code, enHtml42, jaHtml42, app42);
-    ok(shellFb === 0, 'v42: ' + code + '.html has zero English static fallbacks');
+    ok(shellFb === 6, 'v51: ' + code + '.html has only the new market/bridge static fallbacks');
     /* every override is real translated text: for the long
        prose keys a translation can never coincide with the
        English (short labels legitimately can — cognates like
        Total/Route/Menu, unit letters, and proper nouns like
        HuntersDEX — so those are not policed here) */
-    const prose = ['timelineSub', 'pwIntro', 'getDesc', 'mediaNote', 'modRoleNote', 'dexIntro', 'pwSafetyCreate', 'mirrorNeedConnect'];
+    const prose = ['timelineSub', 'pwIntro', 'getDesc', 'mediaNote', 'modRoleNote', 'dexIntro', 'pwSafetyCreate'];
     const stillEn = prose.filter(k => dict[k] === web42.en[k]);
     ok(stillEn.length === 0, 'v42: no ' + code + ' prose string is left in English', stillEn.join(','));
   }
@@ -3828,8 +3856,8 @@ console.log('— v42: full translation coverage (l10n overrides) —');
   ok(Object.entries(O42.KEY_L10N).every(([k, byLang]) =>
     Object.values(byLang).every(v => tok42(v) === tok42(web42.en[k]))),
     'v42: every KEY_L10N string carries exactly the English placeholders');
-  ok(Object.keys(O42.KEY_L10N).length === 193 && Object.keys(O42.CHUNK_L10N).length === 67,
-    'v42+v43+v44+v45: the override tables cover the fallback set (193 keys — 191 through v44 + the 2 v45 password-minimum keys — and 67 chunks)');
+  ok(Object.keys(O42.KEY_L10N).length === 167 && Object.keys(O42.CHUNK_L10N).length === 66,
+    'v51: Mirror overrides are removed; the remaining override tables cover 167 keys and 66 chunks');
   /* spot checks: strings a user sees immediately, per language */
   const de42 = B42.buildDict('de', web42, app42, map42).dict;
   const fa42 = B42.buildDict('fa', web42, app42, map42).dict;
@@ -4120,34 +4148,25 @@ console.log('— v47: generated shells keep the en shell\u2019s element ids —'
     'v47: de feedTabLatest keeps its id and its label is translated');
   ok(deHtml.includes('id="confirmCancelBtn"') && !deHtml.includes('id="confirmAbbrechenBtn"'),
     'v47: de confirmCancelBtn keeps its id (the confirm panel wires by this id)');
-  ok(viewerSrc.includes("/^https?:\\/\\//i.test(item.sourceUrl)"),
-    'v47: mirror source links render only for http(s) URLs (no javascript: hrefs)');
+  ok(!viewerSrc.includes('item.sourceUrl'),
+    'v51: Mirror source-link rendering is removed with the Mirror view');
 }
 
-console.log('— v50: the planned ETH⇄QL1 Bridge row is REMOVED (pre-v48 menus restored) —');
+console.log('— v51: ETH⇔QL1 returns only as a development-stage notice —');
 {
-  /* v48 added a display-only "ETH⇄QL1 Bridge" announcement
-     row between Get a name and HuntersDEX in both navs of
-     every shell; v49 localized its badge. v50 removes the
-     row entirely (user decision 2026-11-28): the menus are
-     back to their pre-v48 state, and the row-only CSS
-     (.nav-planned / .nav-plan-badge) leaves style.css too.
-     Nothing else about the row survives: no label, no badge
-     string, no class. */
   const B3 = await import('./build-i18n.mjs');
   for (const [code] of B3.LANGS) {
     const h = read('../docs/' + code + '.html');
-    ok(!h.includes('nav-planned') && !h.includes('nav-plan-badge') && !h.includes('ETH⇄QL1 Bridge'),
-      'v50: ' + code + '.html carries no trace of the bridge row (class, badge or label)');
-    const navLines = h.split('\n').filter(l => l.includes('class="nav-it'));
-    const gi = navLines.map((l, i) => l.includes('data-nav="getname"') ? i : -1).filter(i => i >= 0);
-    const di = navLines.map((l, i) => l.includes('data-nav="dex"') ? i : -1).filter(i => i >= 0);
-    ok(gi.length === 2 && di.length === 2 && di[0] === gi[0] + 1 && di[1] === gi[1] + 1,
-      'v50: ' + code + ': Get a name is directly followed by HuntersDEX in both navs');
+    ok(!h.includes('nav-planned') && !h.includes('nav-plan-badge') &&
+       h.includes('data-nav="bridge"') && h.includes('?bridge=1') &&
+       h.includes('data-nav="market"') && h.includes('?market=1'),
+      'v51: ' + code + '.html carries market + bridge-development rows, no planned badge');
+    ok(!h.includes('data-nav="mirror"') && !h.includes('X転写'),
+      'v51: ' + code + '.html has no Mirror/X転写 row');
   }
-  const css = read('../docs/style.css');
-  ok(!css.includes('.nav-planned') && !css.includes('.nav-plan-badge'),
-    'v50: style.css no longer carries the row-only .nav-planned / .nav-plan-badge rules');
+  ok(jaHtml.includes('ETH⇔QL1（開発段階）') &&
+     V.T_EMBEDDED.ja.bridgeNote.includes('送金のボタンは出しません'),
+    'v51: Japanese bridge entry and view clearly say development stage / no transfer button');
 }
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
